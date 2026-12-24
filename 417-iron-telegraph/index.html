@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Iron &amp; Telegraph — Civil War Rail &amp; Telegraph Command</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f0e2c4;
+      --parchment-dark: #dcc69b;
+      --ink: #221911;
+      --ink-muted: #52402d;
+      --mahogany: #2b1a10;
+      --mahogany-panel: rgba(34, 21, 13, 0.92);
+      --brass: #d4a652;
+      --brass-bright: #f0cb78;
+      --brass-dim: #8a692f;
+      --union-blue: #3b73a8;
+      --union-glow: #64a6e6;
+      --csa-red: #b54545;
+      --amber: #f5b942;
+      --danger: #e05246;
+      --safe: #6eb569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b110b;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay container: never blocks map clicks except on interactive children */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    .hud-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+
+    /* Top Brass Ledger Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      transition: opacity 0.25s ease;
+    }
+
+    .brass-plate {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(48, 31, 19, 0.94), rgba(28, 17, 10, 0.95));
+      border: 1.5px solid var(--brass-dim);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(240, 203, 120, 0.22);
+      border-radius: 5px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #date-cluster {
+      gap: 10px;
+    }
+
+    #hud-date {
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--brass-bright);
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .season-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border: 1px solid rgba(255,255,255,0.2);
+      white-space: nowrap;
+    }
+    .season-spring { background: #2d5952; color: #b5f0e5; }
+    .season-summer { background: #6b4e1e; color: #ffe3a8; }
+    .season-autumn { background: #69361e; color: #ffd1b3; }
+    .season-winter { background: #2c4763; color: #cce6ff; }
+
+    .speed-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .brass-btn {
+      pointer-events: auto;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--parchment);
+      background: linear-gradient(180deg, #4b3220, #2e1d12);
+      border: 1px solid var(--brass-dim);
+      border-radius: 4px;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      min-height: 30px;
+      white-space: nowrap;
+    }
+    .brass-btn:hover {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #5e3f28, #3b2617);
+    }
+    .brass-btn:active {
+      transform: translateY(1px);
+    }
+    .brass-btn.active {
+      background: linear-gradient(180deg, #c79740, #8a6421);
+      color: #1c120a;
+      border-color: var(--brass-bright);
+    }
+    .brass-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Metrics strip */
+    #metrics-plate {
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #c2ae89;
+    }
+    .metric-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--parchment);
+      white-space: nowrap;
+    }
+    .metric-value.union { color: #89c4ff; }
+    .metric-value.csa { color: #f08a84; }
+    .metric-value.warn { color: #ff6e5c; }
+    .metric-value.good { color: #95e08d; }
+
+    /* Strategic Turning Point Toast */
+    #turning-point-banner {
+      align-self: center;
+      margin-top: 6px;
+      background: linear-gradient(180deg, rgba(61, 34, 15, 0.96), rgba(31, 16, 8, 0.97));
+      border: 2px solid var(--brass-bright);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+      border-radius: 6px;
+      padding: 8px 18px;
+      text-align: center;
+      max-width: min(560px, 92vw);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #turning-point-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #tp-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+    #tp-body {
+      font-size: 13px;
+      color: var(--parchment);
+      margin-top: 2px;
+    }
+
+    /* Bottom Telegraph Console & Dispatch Ticker */
+    #bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      transition: opacity 0.25s ease;
+    }
+
+    #dispatch-panel {
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 560px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 6px 12px;
+    }
+
+    .dispatch-header {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(212, 166, 82, 0.3);
+      padding-bottom: 3px;
+    }
+    .dispatch-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+    #hint-line {
+      font-size: 12px;
+      color: #c9b58f;
+      font-style: italic;
+    }
+    #dispatch-text {
+      font-size: 13.5px;
+      line-height: 1.3;
+      color: var(--parchment);
+    }
+
+    /* Contextual Selection Action Card (above bottom-left or center) */
+    #context-card {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(44, 28, 17, 0.95), rgba(26, 16, 9, 0.96));
+      border: 1.5px solid var(--brass);
+      border-radius: 5px;
+      padding: 7px 12px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+      max-width: 340px;
+    }
+    #context-card.visible {
+      display: flex;
+    }
+    #ctx-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    #ctx-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brass-bright);
+    }
+    #ctx-detail {
+      font-size: 12px;
+      color: #d6c39e;
+    }
+
+    /* Brass Telegraph Key Console */
+    #telegraph-console {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+    }
+
+    #telegraph-key-btn {
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 40%, #4b2d18, #24140a);
+      border: 1.5px solid var(--brass);
+      border-radius: 6px;
+      width: 54px;
+      height: 58px;
+      padding: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.08s, box-shadow 0.12s;
+    }
+    #telegraph-key-btn:hover {
+      box-shadow: 0 0 12px rgba(240, 203, 120, 0.45);
+    }
+    #telegraph-key-btn:active, #telegraph-key-btn.pressed {
+      transform: scale(0.93);
+      box-shadow: 0 0 16px rgba(245, 185, 66, 0.8);
+    }
+    #telegraph-key-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .telegraph-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tg-btn {
+      pointer-events: auto;
+      position: relative;
+      overflow: hidden;
+      font-family: 'Spectral', Georgia, serif;
+      background: linear-gradient(180deg, #4f3522, #2d1c11);
+      border: 1px solid var(--brass-dim);
+      border-radius: 4px;
+      color: var(--parchment);
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 112px;
+      min-height: 46px;
+      text-align: left;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .tg-btn:hover:not(:disabled) {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #63442c, #3b2617);
+    }
+    .tg-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+    .tg-btn-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      line-height: 1.1;
+    }
+    .tg-btn-sub {
+      font-size: 11px;
+      color: #d6c39e;
+      line-height: 1.15;
+    }
+    .tg-cooldown {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--amber);
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    /* Title Screen Overlay over Live Map */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(26, 16, 9, 0.45), rgba(15, 9, 5, 0.82));
+      padding: 18px;
+      pointer-events: auto;
+      transition: opacity 0.3s ease;
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #f3e6ca, #e2cea5);
+      color: var(--ink);
+      border: 3px solid #6b4b22;
+      outline: 2px solid rgba(212, 166, 82, 0.65);
+      outline-offset: -7px;
+      border-radius: 6px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+      max-width: 580px;
+      width: 100%;
+      padding: 26px 30px;
+      text-align: center;
+    }
+
+    .card-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #6b4b22;
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: clamp(30px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.05;
+      color: #1f140b;
+      letter-spacing: 0.5px;
+    }
+
+    .card-subtitle {
+      font-size: 16px;
+      color: #4a3520;
+      margin-top: 6px;
+      margin-bottom: 16px;
+    }
+
+    .briefing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .briefing-item {
+      background: rgba(82, 58, 30, 0.09);
+      border: 1px solid rgba(107, 75, 34, 0.35);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .briefing-item strong {
+      display: block;
+      font-size: 13px;
+      color: #2c1b0e;
+      margin-bottom: 2px;
+    }
+    .briefing-item span {
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: #4a3723;
+    }
+
+    .primary-cta {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #fdf6e3;
+      background: linear-gradient(180deg, #2e5d8c, #1d3f61);
+      border: 2px solid #d4a652;
+      border-radius: 5px;
+      padding: 12px 32px;
+      cursor: pointer;
+      min-height: 48px;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.38);
+      transition: transform 0.1s, background 0.15s, box-shadow 0.15s;
+    }
+    .primary-cta:hover {
+      background: linear-gradient(180deg, #3a73ab, #254f78);
+      box-shadow: 0 7px 20px rgba(0, 0, 0, 0.48);
+    }
+    .primary-cta:active {
+      transform: translateY(1px);
+    }
+
+    /* Game Over / Campaign Report Overlay */
+    #gameover-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 9, 5, 0.78);
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .report-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+    .report-stat {
+      background: rgba(82, 58, 30, 0.1);
+      border: 1px solid rgba(107, 75, 34, 0.35);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .report-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #6b4b22;
+    }
+    .report-stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1f140b;
+    }
+
+    /* Compact responsive adjustments for ~820px editor pane & 844x390 landscape phone */
+    @media (max-width: 900px) {
+      #ui-layer { padding: 6px 8px; }
+      .brass-plate { padding: 4px 8px; gap: 7px; }
+      #hud-date { font-size: 14px; }
+      .metric-label { font-size: 10px; }
+      .metric-value { font-size: 13px; }
+      #dispatch-panel { max-width: 340px; padding: 6px 9px; }
+      #dispatch-text { font-size: 12px; }
+      .tg-btn { min-width: 94px; padding: 5px 8px; min-height: 44px; }
+      .tg-btn-title { font-size: 12px; }
+      .tg-btn-sub { font-size: 10px; }
+      #telegraph-key-btn { width: 46px; height: 48px; }
+      .parchment-card { padding: 16px 20px; }
+      .briefing-grid { gap: 6px; margin-bottom: 12px; }
+    }
+
+    @media (max-height: 450px) {
+      #dispatch-panel { display: none; }
+      .parchment-card { padding: 12px 18px; max-width: 520px; }
+      .card-title { font-size: 26px; }
+      .card-subtitle { font-size: 13px; margin-bottom: 8px; }
+      .briefing-item { padding: 5px 8px; }
+      .briefing-item span { font-size: 11px; }
+      .primary-cta { padding: 8px 24px; font-size: 16px; min-height: 44px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Diegetic HUD -->
+  <div id="ui-layer" class="hud-hidden">
+    <div id="top-bar">
+      <div id="date-cluster" class="brass-plate">
+        <span id="hud-date">APR 1861</span>
+        <span id="hud-season" class="season-badge season-spring">SPRING</span>
+        <div class="speed-group">
+          <button id="btn-pause" class="brass-btn" title="Pause (P)">PAUSE</button>
+          <button id="btn-1x" class="brass-btn active" title="Normal Speed">1×</button>
+          <button id="btn-2x" class="brass-btn" title="Fast Speed">2×</button>
+        </div>
+      </div>
+
+      <div id="metrics-plate" class="brass-plate">
+        <div class="metric">
+          <span class="metric-label">Rail Mileage</span>
+          <span id="hud-rail" class="metric-value union">22,000 vs 9,000 mi</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Coal Reserve</span>
+          <span id="hud-coal" class="metric-value good">85 / 100</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Anaconda Blockade</span>
+          <span id="hud-blockade" class="metric-value union">67% (2/3)</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">CSA Reinforce</span>
+          <span id="hud-csa-rate" class="metric-value csa">100%</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Union Hubs</span>
+          <span id="hud-hubs" class="metric-value union">4 / 12</span>
+        </div>
+        <button id="btn-mute" class="brass-btn" title="Toggle Audio">AUDIO</button>
+      </div>
+    </div>
+
+    <div id="turning-point-banner">
+      <div id="tp-title">STRATEGIC TURNING POINT</div>
+      <div id="tp-body">Vicksburg falls! Confederate supply lines collapse (-50% reinforcement speed).</div>
+    </div>
+
+    <div id="bottom-bar">
+      <div style="display:flex; flex-direction:column; gap:6px; flex:1 1 300px; max-width:520px;">
+        <div id="context-card">
+          <div id="ctx-info">
+            <span id="ctx-name">Washington</span>
+            <span id="ctx-detail">Union Depot · Readiness 90%</span>
+          </div>
+          <button id="ctx-action-btn" class="brass-btn" style="display:none;">BLOCKADE</button>
+        </div>
+
+        <div id="dispatch-panel" class="brass-plate">
+          <div class="dispatch-header">
+            <span class="dispatch-tag">WAR DEPT. TELEGRAPH</span>
+            <span id="hint-line">Click a Union hub, then a target hub to route a train</span>
+          </div>
+          <div id="dispatch-text">April 1861: The Union holds 22,000 miles of rail against 9,000 in the South. Route trains from Northern depots, repair sabotaged tracks, and blockade Southern ports.</div>
+        </div>
+      </div>
+
+      <div id="telegraph-console" class="brass-plate">
+        <button id="telegraph-key-btn" title="Tap Brass Telegraph Key (Space)">
+          <img src="assets/sprites/telegraph_key.png" alt="Brass Telegraph Key">
+        </button>
+        <div class="telegraph-actions">
+          <button id="tg-readiness" class="tg-btn" data-dispatch="boost_readiness">
+            <span class="tg-btn-title">[1] Readiness</span>
+            <span class="tg-btn-sub">+25% Hub Supply</span>
+            <div class="tg-cooldown" id="cd-boost_readiness"></div>
+          </button>
+          <button id="tg-coal" class="tg-btn" data-dispatch="priority_coal">
+            <span class="tg-btn-title">[2] Coal Surge</span>
+            <span class="tg-btn-sub">+35 Coal &amp; Speed</span>
+            <div class="tg-cooldown" id="cd-priority_coal"></div>
+          </button>
+          <button id="tg-offensive" class="tg-btn" data-dispatch="coordinate_offensive">
+            <span class="tg-btn-title">[3] Offensive</span>
+            <span class="tg-btn-sub">Strike Frontlines</span>
+            <div class="tg-cooldown" id="cd-coordinate_offensive"></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="parchment-card">
+      <div class="card-kicker">1861 – 1865 · U.S. Military Railroad &amp; Telegraph Command</div>
+      <h1 class="card-title">Iron &amp; Telegraph</h1>
+      <p class="card-subtitle">Command Union rail networks, brass telegraph dispatches, and the Anaconda coastal blockade to sever Confederate interior lines.</p>
+      <div class="briefing-grid">
+        <div class="briefing-item">
+          <strong>1. Route Supply Trains</strong>
+          <span>Select a Union depot, then click a connected hub to dispatch rations, munitions, and coal.</span>
+        </div>
+        <div class="briefing-item">
+          <strong>2. Repair Sabotaged Rails</strong>
+          <span>Partisan raids sever isolated tracks. Click broken red rails to send repair crews.</span>
+        </div>
+        <div class="briefing-item">
+          <strong>3. Anaconda Port Blockade</strong>
+          <span>Click Southern ports (New Orleans, Savannah, Charleston) to assign ironclads and choke Cotton Diplomacy.</span>
+        </div>
+        <div class="briefing-item">
+          <strong>4. Strategic Turning Points</strong>
+          <span>Capture <b>Vicksburg</b> &amp; <b>Atlanta</b> to trigger a Supply Collapse (-50% enemy reinforcement speed each).</span>
+        </div>
+      </div>
+      <button id="btn-start" class="primary-cta">Begin Command</button>
+    </div>
+  </div>
+
+  <!-- End of Campaign Report Overlay -->
+  <div id="gameover-overlay" class="hud-hidden">
+    <div class="parchment-card">
+      <div class="card-kicker" id="go-kicker">CAMPAIGN DISPATCH · 1865</div>
+      <h2 class="card-title" id="go-title">Union Victory</h2>
+      <p class="card-subtitle" id="go-summary">Superior industrial capacity, intact rail gauges, and the Anaconda blockade collapsed Confederate logistics.</p>
+      <div class="report-stats">
+        <div class="report-stat">
+          <div class="report-stat-label">Hubs Secured</div>
+          <div class="report-stat-val" id="go-hubs">9 / 12</div>
+        </div>
+        <div class="report-stat">
+          <div class="report-stat-label">Supply Trains Delivered</div>
+          <div class="report-stat-val" id="go-trains">24</div>
+        </div>
+        <div class="report-stat">
+          <div class="report-stat-label">Turning Points</div>
+          <div class="report-stat-val" id="go-turning">Vicksburg &amp; Atlanta</div>
+        </div>
+        <div class="report-stat">
+          <div class="report-stat-label">Campaign Score</div>
+          <div class="report-stat-val" id="go-score">1850</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="primary-cta">New Campaign</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

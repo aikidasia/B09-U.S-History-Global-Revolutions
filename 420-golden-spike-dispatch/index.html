@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Golden Spike Dispatch — 1869 Transcontinental Railroad</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --mahogany: #2a1810;
+      --mahogany-light: #3d2418;
+      --parchment: #f4e6c8;
+      --parchment-dark: #dcc498;
+      --brass: #d4a446;
+      --brass-bright: #f2cb6e;
+      --brass-dark: #8c6520;
+      --crimson: #a82e24;
+      --navy: #20446b;
+      --emerald: #2b7a4b;
+      --amber: #d97706;
+      --ink: #24160e;
+      --shadow: 0 6px 20px rgba(15, 8, 4, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1c120c;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(48, 28, 18, 0.94), rgba(31, 18, 11, 0.96));
+      border: 2px solid var(--brass);
+      border-radius: 8px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(242, 203, 110, 0.35);
+      padding: 6px 12px;
+    }
+
+    .line-progress-plate {
+      flex: 1 1 220px;
+      max-width: 310px;
+      min-width: 155px;
+    }
+
+    .line-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .line-header .cp-tag { color: #f48c7a; }
+    .line-header .up-tag { color: #8ec5fc; }
+    .mono {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #140c08;
+      border: 1px solid var(--brass-dark);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.cp {
+      background: linear-gradient(90deg, #b83227, #e8684a);
+    }
+
+    .progress-fill.up {
+      background: linear-gradient(90deg, #255a94, #599ce0);
+    }
+
+    .center-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--parchment-dark);
+    }
+
+    .stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: var(--brass-bright);
+    }
+
+    .stat-val.low {
+      color: #ff6b6b;
+      animation: pulseWarn 0.9s infinite alternate;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 38px;
+      min-height: 38px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--brass);
+      background: linear-gradient(180deg, #4a2d1d, #2c1910);
+      color: var(--parchment);
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #5e3925, #3a2115);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Alert / Event Banner */
+    .alert-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 6px;
+      min-height: 28px;
+    }
+
+    .alert-banner {
+      pointer-events: none;
+      background: rgba(34, 20, 12, 0.92);
+      border: 1.5px solid var(--brass);
+      border-radius: 20px;
+      padding: 4px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .alert-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .alert-banner.danger {
+      border-color: #ef4444;
+      background: rgba(88, 18, 15, 0.94);
+      color: #ffd5d5;
+    }
+
+    .alert-banner.bonus {
+      border-color: #f59e0b;
+      background: rgba(74, 48, 10, 0.94);
+      color: #fef08a;
+    }
+
+    /* Bottom Dispatch & Tool Bar */
+    .bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    .dispatch-btn {
+      pointer-events: auto;
+      min-height: 46px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 2px solid var(--brass);
+      color: var(--parchment);
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      transition: transform 0.1s, filter 0.15s, border-color 0.15s;
+    }
+
+    .dispatch-btn.cp {
+      background: linear-gradient(180deg, #9e2d24, #6e1c15);
+    }
+
+    .dispatch-btn.up {
+      background: linear-gradient(180deg, #255385, #173659);
+    }
+
+    .dispatch-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      border-color: var(--brass-bright);
+    }
+
+    .dispatch-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .dispatch-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .dispatch-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--parchment-dark);
+    }
+
+    .toolbar-plate {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      padding: 5px 8px;
+    }
+
+    .tool-btn {
+      min-height: 44px;
+      min-width: 68px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--brass-dark);
+      background: linear-gradient(180deg, #3c2518, #26160d);
+      color: var(--parchment);
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      transition: all 0.12s ease;
+    }
+
+    .tool-btn .tool-meta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--brass-bright);
+    }
+
+    .tool-btn:hover {
+      border-color: var(--brass);
+      background: linear-gradient(180deg, #4e3120, #321d12);
+    }
+
+    .tool-btn.active {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #7a521d, #4f330f);
+      box-shadow: 0 0 12px rgba(242, 203, 110, 0.45);
+    }
+
+    .dial-toggle-btn {
+      min-height: 44px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 2px solid var(--brass-bright);
+      background: linear-gradient(180deg, #8f6420, #593b0e);
+      color: #fff8e7;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      box-shadow: 0 0 10px rgba(212, 164, 70, 0.35);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .dial-toggle-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .dial-toggle-btn.urgent {
+      animation: pulseGold 1.1s infinite alternate;
+    }
+
+    .dial-toggle-btn.unified {
+      background: linear-gradient(180deg, #276e45, #17472b);
+      border-color: #6ee7b7;
+    }
+
+    /* Modals & Title Screen */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 10, 6, 0.72);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .parchment-card {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f5e8cc 0%, #e7d1a7 100%);
+      color: var(--ink);
+      border: 4px solid var(--brass-dark);
+      outline: 2px solid var(--brass-bright);
+      outline-offset: -8px;
+      border-radius: 12px;
+      padding: 24px 28px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+
+    .parchment-card.wide {
+      max-width: 820px;
+      padding: 18px 22px;
+    }
+
+    .title-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #7c4d19;
+      margin-bottom: 4px;
+    }
+
+    .title-heading {
+      font-size: clamp(28px, 4.5vw, 44px);
+      font-weight: 700;
+      color: #2c160b;
+      line-height: 1.08;
+      margin-bottom: 8px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .title-sub {
+      font-size: 16px;
+      color: #4a2d1b;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .how-to-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .how-to-item {
+      background: rgba(255, 250, 238, 0.72);
+      border: 1.5px solid #c3a16a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+
+    .how-to-item strong {
+      display: block;
+      color: #6b2d12;
+      margin-bottom: 2px;
+      font-size: 14px;
+    }
+
+    .primary-cta {
+      pointer-events: auto;
+      min-height: 48px;
+      padding: 12px 32px;
+      border-radius: 8px;
+      border: 2px solid #59380b;
+      background: linear-gradient(180deg, #d9a43d, #a67118);
+      color: #1f1106;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(40, 22, 6, 0.45), inset 0 1px 0 rgba(255, 245, 210, 0.7);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .best-record {
+      margin-top: 10px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: #6e4a22;
+    }
+
+    /* Brass Time-Zone Dial Panel */
+    .dial-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+
+    .dial-title {
+      font-size: clamp(20px, 2.8vw, 26px);
+      font-weight: 700;
+      color: #2c160b;
+      text-align: left;
+    }
+
+    .dial-subtitle {
+      font-size: 13.5px;
+      color: #4f331c;
+      text-align: left;
+      margin-bottom: 12px;
+      line-height: 1.35;
+    }
+
+    .dials-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .dial-card {
+      background: linear-gradient(180deg, #352116, #24150d);
+      color: var(--parchment);
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .dial-card.locked {
+      border-color: #4ade80;
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.35);
+    }
+
+    .dial-zone-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brass-bright);
+    }
+
+    .dial-city {
+      font-size: 11px;
+      color: var(--parchment-dark);
+      margin-top: -4px;
+    }
+
+    .watch-svg {
+      width: 92px;
+      height: 92px;
+      display: block;
+    }
+
+    .dial-readout {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      color: #fff6dc;
+      background: #140b06;
+      border: 1px solid var(--brass-dark);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+
+    .dial-target {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #d8c39b;
+    }
+
+    .dial-card.locked .dial-target {
+      color: #86efac;
+    }
+
+    .dial-controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      width: 100%;
+    }
+
+    .dial-step-btn {
+      min-height: 32px;
+      padding: 3px 4px;
+      border-radius: 5px;
+      border: 1px solid var(--brass);
+      background: #472c1c;
+      color: var(--parchment);
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .dial-step-btn:hover {
+      background: #613d27;
+    }
+
+    .dial-snap-btn {
+      grid-column: 1 / -1;
+      min-height: 36px;
+      border-radius: 5px;
+      border: 1.5px solid var(--brass-bright);
+      background: linear-gradient(180deg, #b88428, #7d5613);
+      color: #fff8e7;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .dial-card.locked .dial-snap-btn {
+      background: linear-gradient(180deg, #277046, #194d2f);
+      border-color: #86efac;
+    }
+
+    .dial-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dial-status-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: #4a2a14;
+    }
+
+    .secondary-btn {
+      min-height: 40px;
+      padding: 6px 18px;
+      border-radius: 7px;
+      border: 2px solid #6b4b18;
+      background: #331e13;
+      color: var(--parchment);
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .end-stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 14px 0 18px;
+    }
+
+    .end-stat-box {
+      background: rgba(255, 250, 238, 0.78);
+      border: 1.5px solid #c3a16a;
+      border-radius: 8px;
+      padding: 10px 16px;
+      min-width: 115px;
+    }
+
+    .end-stat-box .lbl {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #704920;
+    }
+
+    .end-stat-box .num {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      color: #2c160b;
+    }
+
+    @keyframes pulseWarn {
+      from { opacity: 0.7; }
+      to { opacity: 1; }
+    }
+
+    @keyframes pulseGold {
+      from { box-shadow: 0 0 8px rgba(242, 203, 110, 0.45); transform: scale(1); }
+      to { box-shadow: 0 0 20px rgba(255, 224, 130, 0.95); transform: scale(1.03); }
+    }
+
+    /* Compact Phone Landscape & Narrow Editor Pane */
+    @media (max-width: 900px), (max-height: 460px) {
+      .hud-plate { padding: 4px 8px; }
+      .line-header { font-size: 11.5px; }
+      .stat-val { font-size: 13px; }
+      .center-stats { gap: 8px; }
+      .dispatch-btn { padding: 4px 10px; font-size: 12.5px; min-height: 44px; }
+      .tool-btn { min-width: 56px; padding: 4px 6px; font-size: 11.5px; min-height: 44px; }
+      .dial-toggle-btn { padding: 4px 10px; font-size: 12.5px; min-height: 44px; }
+      .dials-grid { grid-template-columns: repeat(2, 1fr); }
+      .watch-svg { width: 70px; height: 70px; }
+      .parchment-card { padding: 14px 16px; }
+      .how-to-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .how-to-item { padding: 7px 9px; font-size: 12px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-layer">
+    <div>
+      <div id="top-hud" class="top-bar hud-hidden">
+        <div class="hud-plate line-progress-plate">
+          <div class="line-header">
+            <span class="cp-tag">Central Pacific (West)</span>
+            <span id="cp-progress-text" class="mono">0/10</span>
+          </div>
+          <div class="progress-track">
+            <div id="cp-progress-fill" class="progress-fill cp"></div>
+          </div>
+        </div>
+
+        <div class="hud-plate center-stats">
+          <div class="stat-pill">
+            <span class="stat-label">Morale</span>
+            <span id="morale-val" class="stat-val">100%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Score</span>
+            <span id="score-val" class="stat-val">0</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Zones</span>
+            <span id="zones-val" class="stat-val">0/4</span>
+          </div>
+          <button id="btn-pause" class="icon-btn" title="Pause (Space)">II</button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)">SFX</button>
+        </div>
+
+        <div class="hud-plate line-progress-plate">
+          <div class="line-header">
+            <span class="up-tag">Union Pacific (East)</span>
+            <span id="up-progress-text" class="mono">0/10</span>
+          </div>
+          <div class="progress-track">
+            <div id="up-progress-fill" class="progress-fill up"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-row">
+        <div id="alert-banner" class="alert-banner">Welcome, Chief Surveyor!</div>
+      </div>
+    </div>
+
+    <div id="bottom-hud" class="bottom-bar hud-hidden">
+      <button id="btn-dispatch-cp" class="dispatch-btn cp" title="Dispatch Central Pacific Supply Train (Q)">
+        <span>Send CP Supply</span>
+        <span id="cp-supply-sub" class="dispatch-sub">Crew: 60%</span>
+      </button>
+
+      <div class="hud-plate toolbar-plate">
+        <button id="tool-dynamite" class="tool-btn" data-tool="dynamite" title="Dynamite Blasting (1)">
+          <span>Blast [1]</span>
+          <span id="count-dynamite" class="tool-meta">x5</span>
+        </button>
+        <button id="tool-shovel" class="tool-btn" data-tool="shovel" title="Clear Avalanche Snow (2)">
+          <span>Shovel [2]</span>
+          <span class="tool-meta">Free</span>
+        </button>
+        <button id="tool-snowshed" class="tool-btn" data-tool="snowshed" title="Build Timber Snowshed (3)">
+          <span>Shed [3]</span>
+          <span id="count-timber" class="tool-meta">x6</span>
+        </button>
+        <button id="tool-gauge" class="tool-btn" data-tool="gauge" title="Standardize Rail Gauge (4)">
+          <span>Gauge [4]</span>
+          <span class="tool-meta">4'8.5"</span>
+        </button>
+        <button id="btn-open-dials" class="dial-toggle-btn" title="Brass Time-Zone Dials (T)">
+          <span>Time Dials [T]</span>
+          <span id="dial-btn-sub" class="dispatch-sub">0/4 Unified</span>
+        </button>
+      </div>
+
+      <button id="btn-dispatch-up" class="dispatch-btn up" title="Dispatch Union Pacific Supply Train (E)">
+        <span>Send UP Supply</span>
+        <span id="up-supply-sub" class="dispatch-sub">Crew: 60%</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="parchment-card">
+      <div class="title-eyebrow">1869 Transcontinental Railroad Survey</div>
+      <h1 class="title-heading">Golden Spike Dispatch</h1>
+      <p class="title-sub">
+        Link Sacramento to Omaha at Promontory Summit and unify chaotic local sun-times into four standardized national time zones.
+      </p>
+      <div class="how-to-grid">
+        <div class="how-to-item">
+          <strong>1. Supply Both Crews</strong>
+          Tap Depots or Send Supply buttons to keep Central Pacific &amp; Union Pacific laying track.
+        </div>
+        <div class="how-to-item">
+          <strong>2. Blast &amp; Shovel Sierra</strong>
+          Click granite rockfaces to blast with Dynamite, clear avalanches, and build Timber Snowsheds.
+        </div>
+        <div class="how-to-item">
+          <strong>3. Standardize &amp; Pace</strong>
+          Fix crooked rail gauges to 4' 8.5", toggle siding switches to hold trains, and catch Station Bonuses.
+        </div>
+        <div class="how-to-item">
+          <strong>4. Unify Time Zones</strong>
+          Open the Brass Time-Zone Dials to snap 4 chaotic sun-times into exact 1-hour national zones!
+        </div>
+      </div>
+      <button id="btn-start-game" class="primary-cta">Begin Transcontinental Survey</button>
+      <div id="title-best-record" class="best-record"></div>
+    </div>
+  </div>
+
+  <!-- Brass Time-Zone Dial Modal -->
+  <div id="dial-overlay" class="overlay-backdrop hud-hidden">
+    <div class="parchment-card wide">
+      <div class="dial-header">
+        <h2 class="dial-title">Brass Time-Zone Unification Dials</h2>
+        <button id="btn-close-dials" class="secondary-btn">Return to Map</button>
+      </div>
+      <p class="dial-subtitle">
+        Local sun-times differ by odd minutes in every town, causing colliding timetables! Align all four national meridians to exact 1-hour intervals (9:00, 10:00, 11:00, 12:00) to unify American Railroad Standard Time.
+      </p>
+      <div id="dials-grid" class="dials-grid"></div>
+      <div class="dial-footer">
+        <span id="dial-status-text" class="dial-status-text">0 of 4 National Time Zones Unified</span>
+        <button id="btn-done-dials" class="primary-cta" style="font-size:16px; padding:8px 22px; min-height:42px;">Back to Dispatch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Game Over Modal -->
+  <div id="end-overlay" class="overlay-backdrop hud-hidden">
+    <div class="parchment-card">
+      <div id="end-eyebrow" class="title-eyebrow">Promontory Summit — May 10, 1869</div>
+      <h2 id="end-heading" class="title-heading">Golden Spike Driven!</h2>
+      <p id="end-desc" class="title-sub"></p>
+      <div class="end-stats-row">
+        <div class="end-stat-box">
+          <div class="lbl">Final Score</div>
+          <div id="end-score" class="num">0</div>
+        </div>
+        <div class="end-stat-box">
+          <div class="lbl">Time</div>
+          <div id="end-time" class="num">0:00</div>
+        </div>
+        <div class="end-stat-box">
+          <div class="lbl">Best Score</div>
+          <div id="end-best" class="num">0</div>
+        </div>
+      </div>
+      <button id="btn-restart-game" class="primary-cta">Launch New Survey</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

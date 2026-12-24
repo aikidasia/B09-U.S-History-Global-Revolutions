@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Ink &amp; Sentiments — 1840s New York Reform Campaign</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f4ead5;
+      --parchment-deep: #e6d5b4;
+      --parchment-card: rgba(246, 237, 217, 0.96);
+      --ink: #241c15;
+      --ink-muted: #5a4a3a;
+      --brass: #b38637;
+      --brass-bright: #d7a94f;
+      --crimson: #8e2d2d;
+      --indigo: #373c78;
+      --sage: #2d5e43;
+      --danger: #9c2b23;
+      --border-ink: #4a3929;
+      --shadow-paper: 0 8px 24px rgba(24, 16, 10, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b2118;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Engraved Newspaper Masthead Top Bar */
+    #masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, #f8f0df 0%, #eadac0 100%);
+      border: 2px solid var(--border-ink);
+      box-shadow: inset 0 0 0 2px rgba(179, 134, 55, 0.35), var(--shadow-paper);
+      border-radius: 6px;
+      padding: 6px 14px;
+      max-width: 100%;
+    }
+
+    .masthead-brand {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+      min-width: 145px;
+    }
+
+    .masthead-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .masthead-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .masthead-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 250, 240, 0.85);
+      border: 1px solid rgba(74, 57, 41, 0.45);
+      border-radius: 4px;
+      padding: 4px 9px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .stat-pill strong {
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .stat-bar-mini {
+      width: 52px;
+      height: 7px;
+      background: rgba(36, 28, 21, 0.16);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      transition: width 0.28s ease;
+    }
+
+    .masthead-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .ed-btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      background: linear-gradient(180deg, #faf3e4 0%, #e5d2b0 100%);
+      border: 2px solid var(--border-ink);
+      border-radius: 5px;
+      padding: 7px 13px;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .ed-btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .ed-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .ed-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .ed-btn-primary {
+      background: linear-gradient(180deg, #9d3732 0%, #78231f 100%);
+      color: #fdf7eb;
+      border-color: #461310;
+      box-shadow: 0 3px 10px rgba(80, 20, 15, 0.3);
+    }
+
+    .ed-btn-brass {
+      background: linear-gradient(180deg, #cfa048 0%, #a57728 100%);
+      color: #1f160d;
+      border-color: #5c3f12;
+    }
+
+    .ed-btn-sm {
+      font-size: 12px;
+      padding: 4px 9px;
+      min-height: 32px;
+    }
+
+    /* Middle workspace: Left floating alerts + Right Town Dispatch Drawer */
+    #middle-row {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 0;
+      padding: 8px 0;
+      overflow: hidden;
+    }
+
+    #left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 224px;
+    }
+
+    /* Resource Pool Banner */
+    #resource-tray {
+      background: var(--parchment-card);
+      border: 2px solid var(--border-ink);
+      border-radius: 6px;
+      padding: 6px 9px;
+      box-shadow: var(--shadow-paper);
+    }
+
+    .tray-heading {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid rgba(74, 57, 41, 0.25);
+      padding-bottom: 2px;
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    .res-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12.5px;
+      padding: 1px 0;
+    }
+
+    .res-row-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .res-icon {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+
+    .res-count {
+      font-weight: 700;
+      background: rgba(179, 134, 55, 0.2);
+      border: 1px solid rgba(179, 134, 55, 0.55);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 12.5px;
+    }
+
+    /* Ticker / Hint Banner */
+    #dispatch-ticker {
+      background: rgba(36, 28, 21, 0.88);
+      color: #f6ecd8;
+      border: 1px solid var(--brass);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12px;
+      line-height: 1.28;
+      box-shadow: var(--shadow-paper);
+    }
+
+    #dispatch-ticker strong {
+      color: #f2cb74;
+    }
+
+    /* Right Town Dispatch Inspector */
+    #town-panel {
+      width: 312px;
+      max-width: 92vw;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--parchment-card);
+      border: 2px solid var(--border-ink);
+      box-shadow: inset 0 0 0 2px rgba(179, 134, 55, 0.28), var(--shadow-paper);
+      border-radius: 6px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .town-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 2px double rgba(74, 57, 41, 0.45);
+      padding-bottom: 6px;
+    }
+
+    .town-name {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .town-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+
+    .town-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 11.5px;
+    }
+
+    .badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      border: 1px solid rgba(36, 28, 21, 0.3);
+      background: rgba(255, 250, 240, 0.8);
+    }
+
+    .badge-opp-high {
+      background: rgba(156, 43, 35, 0.16);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .badge-safe {
+      background: rgba(179, 134, 55, 0.22);
+      border-color: #8f651d;
+      color: #5c3f10;
+    }
+
+    .badge-alliance {
+      background: rgba(45, 94, 67, 0.18);
+      border-color: var(--sage);
+      color: var(--sage);
+    }
+
+    .movement-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .mov-tab {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 5px;
+      border: 2px solid rgba(74, 57, 41, 0.35);
+      background: rgba(255, 250, 240, 0.75);
+      color: var(--ink);
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .mov-tab.active[data-mov="abolition"] {
+      background: var(--crimson);
+      color: #fdf7eb;
+      border-color: #4f1616;
+    }
+
+    .mov-tab.active[data-mov="suffrage"] {
+      background: var(--indigo);
+      color: #fdf7eb;
+      border-color: #1f224b;
+    }
+
+    .mov-tab.active[data-mov="schooling"] {
+      background: var(--sage);
+      color: #fdf7eb;
+      border-color: #183827;
+    }
+
+    .alloc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .alloc-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 4px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #fcf6ea 0%, #e7d5b6 100%);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 5px;
+      cursor: pointer;
+      color: var(--ink);
+      min-height: 48px;
+    }
+
+    .alloc-btn img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
+
+    .alloc-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .assigned-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 24px;
+    }
+
+    .assigned-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 4px;
+      color: #fdf7eb;
+      cursor: pointer;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .assigned-chip[data-mov="abolition"] { background: var(--crimson); }
+    .assigned-chip[data-mov="suffrage"] { background: var(--indigo); }
+    .assigned-chip[data-mov="schooling"] { background: var(--sage); }
+
+    .tactics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(74, 57, 41, 0.25);
+    }
+
+    .route-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-top: 1px solid rgba(74, 57, 41, 0.25);
+      padding-top: 5px;
+    }
+
+    .route-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      background: rgba(255, 250, 240, 0.65);
+      padding: 4px 7px;
+      border-radius: 4px;
+      border: 1px solid rgba(74, 57, 41, 0.25);
+    }
+
+    /* Bottom Bar: Petition Scroll Meters + Publish Week Button */
+    #bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #bills-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(175px, 235px));
+      gap: 8px;
+      flex: 1;
+      max-width: 730px;
+    }
+
+    .bill-card {
+      background: linear-gradient(180deg, #faf2e2 0%, #e9d8ba 100%);
+      border: 2px solid var(--border-ink);
+      border-radius: 6px;
+      padding: 7px 10px;
+      box-shadow: var(--shadow-paper);
+      position: relative;
+    }
+
+    .bill-card.passed {
+      border-color: #2d5e43;
+      background: linear-gradient(180deg, #eef6ee 0%, #d4e6d5 100%);
+    }
+
+    .bill-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .bill-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    .scroll-track {
+      height: 11px;
+      background: rgba(36, 28, 21, 0.16);
+      border: 1px solid rgba(74, 57, 41, 0.45);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .scroll-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .bill-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    #turn-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    #end-week-btn {
+      font-size: 16px;
+      padding: 10px 20px;
+      min-height: 48px;
+      white-space: nowrap;
+    }
+
+    /* Fullscreen Vintage Gazette Modals & Title Screen */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 17, 11, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    #title-overlay {
+      background: radial-gradient(circle at center, rgba(28, 20, 13, 0.36) 0%, rgba(20, 14, 9, 0.72) 100%);
+    }
+
+    .gazette-card {
+      width: min(580px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #faf2e2 0%, #ecdcc0 100%);
+      border: 3px solid var(--border-ink);
+      box-shadow: inset 0 0 0 3px rgba(179, 134, 55, 0.35), 0 18px 48px rgba(0, 0, 0, 0.55);
+      border-radius: 8px;
+      padding: 20px 24px;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .gazette-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      border-bottom: 1px solid rgba(74, 57, 41, 0.35);
+      padding-bottom: 5px;
+      margin-bottom: 10px;
+    }
+
+    .gazette-headline {
+      font-size: clamp(26px, 4vw, 40px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0 0 8px 0;
+      letter-spacing: 0.02em;
+    }
+
+    .gazette-deck {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 0 16px 0;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .pillar-box {
+      background: rgba(255, 250, 240, 0.75);
+      border: 1px solid rgba(74, 57, 41, 0.35);
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .pillar-box strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+
+    .choice-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      text-align: left;
+      margin-top: 12px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 250, 240, 0.88);
+      border: 2px solid var(--border-ink);
+      border-radius: 6px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .choice-btn:hover {
+      background: #fff9ec;
+      border-color: var(--crimson);
+    }
+
+    .choice-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .choice-effect {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+
+    .summary-cell {
+      background: rgba(255, 250, 240, 0.78);
+      border: 1px solid rgba(74, 57, 41, 0.35);
+      border-radius: 5px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    /* Compact responsive adjustments for ~820px editor pane and 844x390 landscape phone */
+    @media (max-width: 900px) {
+      .masthead-sub { display: none; }
+      .masthead-title { font-size: 16px; }
+      .stat-pill { font-size: 12px; padding: 3px 7px; }
+      .stat-bar-mini { width: 38px; }
+      #town-panel { width: 276px; padding: 8px 10px; }
+      #bills-strip { grid-template-columns: repeat(3, minmax(125px, 1fr)); gap: 6px; }
+      .bill-card { padding: 5px 7px; }
+      .bill-top { font-size: 11.5px; }
+      .bill-meta { font-size: 10px; }
+      #end-week-btn { font-size: 14px; padding: 8px 14px; min-height: 44px; }
+    }
+
+    @media (max-height: 500px) {
+      #ui-layer { padding: 5px 8px; }
+      #masthead { padding: 3px 8px; gap: 6px; }
+      .masthead-brand { min-width: auto; }
+      .masthead-title { font-size: 14px; }
+      .stat-pill { font-size: 11px; padding: 2px 6px; }
+      .stat-pill strong { font-size: 12.5px; }
+      .ed-btn-sm { min-height: 28px; padding: 2px 7px; font-size: 11px; }
+      #middle-row { padding: 4px 0; }
+      #left-column { max-width: 175px; }
+      #resource-tray { padding: 4px 7px; }
+      .res-row { font-size: 11px; }
+      .res-icon { width: 16px; height: 16px; }
+      #dispatch-ticker { display: none; }
+      #town-panel {
+        width: 430px;
+        padding: 5px 8px;
+        gap: 4px 8px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-content: start;
+        overflow: hidden;
+      }
+      .town-header {
+        grid-column: 1 / -1;
+        padding-bottom: 3px;
+        align-items: center;
+      }
+      .town-name { font-size: 14px; }
+      .town-sub { display: none; }
+      .town-badges {
+        grid-column: 1 / -1;
+        font-size: 10px;
+        gap: 4px;
+      }
+      .tray-heading { font-size: 9.5px; margin-bottom: 3px; padding-bottom: 1px; }
+      .mov-tab { padding: 3px 2px; font-size: 11px; }
+      .alloc-btn { min-height: 36px; padding: 2px; font-size: 10.5px; gap: 1px; }
+      .alloc-btn img { width: 16px; height: 16px; }
+      .assigned-list { min-height: 18px; }
+      .tactics-row { padding-top: 2px; gap: 4px; }
+      .route-list { padding-top: 2px; gap: 2px; }
+      .route-item { padding: 2px 5px; font-size: 10.5px; }
+      .bill-card { padding: 4px 6px; }
+      .bill-meta { display: none; }
+      #end-week-btn { font-size: 12.5px; padding: 6px 12px; min-height: 38px; }
+      .title-pillars { display: none; }
+      .gazette-card { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Engraved Newspaper Masthead -->
+    <header id="masthead" class="interactive hidden">
+      <div class="masthead-brand">
+        <span class="masthead-title">Ink &amp; Sentiments</span>
+        <span class="masthead-sub">New York Reform Gazette · Est. 1848</span>
+      </div>
+      <div class="masthead-stats">
+        <div class="stat-pill" title="Legislative Session Week">
+          <span>Week</span>
+          <strong id="hud-week">1 / 12</strong>
+        </div>
+        <div class="stat-pill" title="Public Reputation — collapses at 0">
+          <span>Reputation</span>
+          <strong id="hud-rep">68</strong>
+          <div class="stat-bar-mini"><div id="bar-rep" class="stat-bar-fill" style="width:68%;background:#b38637;"></div></div>
+        </div>
+        <div class="stat-pill" title="Coalition Unity — collapses at 0">
+          <span>Unity</span>
+          <strong id="hud-unity">72</strong>
+          <div class="stat-bar-mini"><div id="bar-unity" class="stat-bar-fill" style="width:72%;background:#2d5e43;"></div></div>
+        </div>
+        <div class="stat-pill" title="Reform Bills Passed in Albany">
+          <span>Bills</span>
+          <strong id="hud-bills">0 / 3</strong>
+        </div>
+      </div>
+      <div class="masthead-actions">
+        <button id="btn-help" class="ed-btn ed-btn-sm" title="Campaign Guide">Guide</button>
+        <button id="btn-mute" class="ed-btn ed-btn-sm" title="Toggle Audio">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Middle Row -->
+    <div id="middle-row" class="hidden">
+      <div id="left-column">
+        <section id="resource-tray" class="interactive">
+          <div class="tray-heading">Weekly Civic Resources</div>
+          <div class="res-row">
+            <span class="res-row-left"><img class="res-icon" src="assets/sprites/printing_press.png" alt="Press">Printing Presses</span>
+            <span id="res-press" class="res-count">2 / 2</span>
+          </div>
+          <div class="res-row">
+            <span class="res-row-left"><img class="res-icon" src="assets/sprites/lecture_podium.png" alt="Lecture">Lecture Halls</span>
+            <span id="res-lecture" class="res-count">2 / 2</span>
+          </div>
+          <div class="res-row">
+            <span class="res-row-left"><img class="res-icon" src="assets/sprites/petition_scroll.png" alt="Petition">Petition Drives</span>
+            <span id="res-petition" class="res-count">2 / 2</span>
+          </div>
+        </section>
+
+        <div id="dispatch-ticker" class="interactive">
+          <strong>Dispatch:</strong> Select any glowing town-hall pin on the New York map to allocate Presses, Lectures, and Petitions.
+        </div>
+      </div>
+
+      <!-- Right Town Inspector -->
+      <aside id="town-panel" class="interactive hidden">
+        <div class="town-header">
+          <div>
+            <div id="tp-name" class="town-name">Seneca Falls</div>
+            <div id="tp-sub" class="town-sub">Cradle of the 1848 Declaration</div>
+          </div>
+          <button id="tp-close" class="ed-btn ed-btn-sm" aria-label="Close">✕</button>
+        </div>
+
+        <div id="tp-badges" class="town-badges"></div>
+
+        <div>
+          <div class="tray-heading">1. Choose Reform Campaign</div>
+          <div class="movement-selector">
+            <button class="mov-tab active" data-mov="abolition">Abolition</button>
+            <button class="mov-tab" data-mov="suffrage">Suffrage</button>
+            <button class="mov-tab" data-mov="schooling">Schools</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="tray-heading">2. Allocate Resource Here</div>
+          <div class="alloc-grid">
+            <button id="alloc-press" class="alloc-btn">
+              <img src="assets/sprites/printing_press.png" alt="">
+              <span>Press</span>
+            </button>
+            <button id="alloc-lecture" class="alloc-btn">
+              <img src="assets/sprites/lecture_podium.png" alt="">
+              <span>Lecture</span>
+            </button>
+            <button id="alloc-petition" class="alloc-btn">
+              <img src="assets/sprites/petition_scroll.png" alt="">
+              <span>Petition</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="tray-heading">Assigned This Week (click to recall)</div>
+          <div id="tp-assigned" class="assigned-list"></div>
+        </div>
+
+        <div class="tactics-row">
+          <button id="btn-editorial" class="ed-btn ed-btn-sm ed-btn-brass" title="Uses 1 Press to counter opposition &amp; rival pamphlets, boosting Reputation">Fiery Editorial</button>
+          <button id="btn-safehouse" class="ed-btn ed-btn-sm" title="Shift meetings to Secret Safehouse to shield against high opposition">Safehouse: Off</button>
+        </div>
+
+        <div id="tp-routes" class="route-list"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Bar: Petition-Scroll Meters & End Week -->
+    <footer id="bottom-bar" class="hidden">
+      <div id="bills-strip" class="interactive">
+        <div class="bill-card" id="bill-card-abolition">
+          <div class="bill-top">
+            <span><span class="bill-dot" style="background:#8e2d2d;"></span>Abolition</span>
+            <span id="bill-pct-abolition">0%</span>
+          </div>
+          <div class="scroll-track"><div id="bill-fill-abolition" class="scroll-fill" style="width:0%;background:#8e2d2d;"></div></div>
+          <div class="bill-meta"><span>The North Star</span><span id="bill-status-abolition">0 / 1000 sigs</span></div>
+        </div>
+
+        <div class="bill-card" id="bill-card-suffrage">
+          <div class="bill-top">
+            <span><span class="bill-dot" style="background:#373c78;"></span>Women's Rights</span>
+            <span id="bill-pct-suffrage">0%</span>
+          </div>
+          <div class="scroll-track"><div id="bill-fill-suffrage" class="scroll-fill" style="width:0%;background:#373c78;"></div></div>
+          <div class="bill-meta"><span>1848 Sentiments</span><span id="bill-status-suffrage">0 / 1000 sigs</span></div>
+        </div>
+
+        <div class="bill-card" id="bill-card-schooling">
+          <div class="bill-top">
+            <span><span class="bill-dot" style="background:#2d5e43;"></span>Public Schools</span>
+            <span id="bill-pct-schooling">0%</span>
+          </div>
+          <div class="scroll-track"><div id="bill-fill-schooling" class="scroll-fill" style="width:0%;background:#2d5e43;"></div></div>
+          <div class="bill-meta"><span>Common Schools</span><span id="bill-status-schooling">0 / 1000 sigs</span></div>
+        </div>
+      </div>
+
+      <div id="turn-controls" class="interactive">
+        <button id="end-week-btn" class="ed-btn ed-btn-primary">Publish Edition &amp; Advance Week →</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Title Overlay (Over Live Animated 1840s Map) -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="gazette-card">
+      <div class="gazette-kicker">Albany Legislative Session · Spring 1848</div>
+      <h1 class="gazette-headline">Ink &amp; Sentiments</h1>
+      <p class="gazette-deck">
+        Coordinate printing presses, town-hall lectures, and petition drives across 1840s New York.
+        Build cross-movement alliances to pass Abolition, Women's Rights, and Public Schooling bills before Week 12 closes.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-box">
+          <strong style="color:#8e2d2d;">Cross-Movement Coalitions</strong>
+          Pair different movements in the same or connected towns to amplify petition signatures.
+        </div>
+        <div class="pillar-box">
+          <strong style="color:#373c78;">Press &amp; Safehouses</strong>
+          Answer opposition with Fiery Editorials, Secret Safehouses, and Coded Courier Routes.
+        </div>
+        <div class="pillar-box">
+          <strong style="color:#2d5e43;">Albany Floor Debates</strong>
+          Fill all three petition scrolls to win decisive debates in the New York State Legislature.
+        </div>
+      </div>
+      <button id="btn-start-campaign" class="ed-btn ed-btn-primary" style="font-size:18px;padding:12px 32px;min-height:50px;">
+        Start Campaign
+      </button>
+    </div>
+  </div>
+
+  <!-- Dynamic Event / Spontaneous Debate / Floor Debate Modal -->
+  <div id="event-overlay" class="overlay-backdrop hidden">
+    <div class="gazette-card">
+      <div id="ev-kicker" class="gazette-kicker">Special Gazette Dispatch</div>
+      <h2 id="ev-title" class="gazette-headline" style="font-size:26px;">Spontaneous Town-Hall Debate</h2>
+      <p id="ev-body" class="gazette-deck"></p>
+      <div id="ev-choices" class="choice-stack"></div>
+    </div>
+  </div>
+
+  <!-- Campaign Guide Modal -->
+  <div id="help-overlay" class="overlay-backdrop hidden">
+    <div class="gazette-card" style="text-align:left;">
+      <div class="gazette-kicker" style="text-align:center;">Organizer's Field Manual</div>
+      <h2 class="gazette-headline" style="font-size:24px;text-align:center;">How to Win the 1848 Session</h2>
+      <ul style="font-size:14px;line-height:1.5;padding-left:20px;margin:10px 0 16px;">
+        <li><strong>Allocate Weekly Resources:</strong> Tap any glowing town pin (Rochester, Seneca Falls, Syracuse, Albany, or New York City) and assign Printing Presses, Lecture Halls, and Petition Drives to your chosen movement.</li>
+        <li><strong>Build Alliances:</strong> Assigning 2+ different movements to the <em>same town</em> (+35% signatures, +Unity) or to <em>connected towns</em> (+20% per link) creates powerful Cross-Movement Coalitions.</li>
+        <li><strong>Counter Opposition:</strong> High opposition disrupts open meetings. Publish a <em>Fiery Editorial</em> (uses 1 Press) to rally Reputation and cool unrest, toggle <em>Secret Safehouses</em> to shield a town, or activate <em>Coded Courier Routes</em> to bypass Weather Delays and hostility.</li>
+        <li><strong>Pass All 3 Bills:</strong> Fill each movement's Petition Scroll (1,000 signatures) to trigger its <em>Albany Legislative Floor Debate</em>. Pass all 3 bills before Week 12 without letting Reputation or Unity hit 0.</li>
+      </ul>
+      <div style="text-align:center;">
+        <button id="btn-close-help" class="ed-btn ed-btn-primary">Return to Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Broadsheet Modal -->
+  <div id="gameover-overlay" class="overlay-backdrop hidden">
+    <div class="gazette-card">
+      <div id="go-kicker" class="gazette-kicker">Extra Edition · Albany Capitol</div>
+      <h2 id="go-title" class="gazette-headline">Reform Bills Enacted!</h2>
+      <p id="go-body" class="gazette-deck"></p>
+      <div id="go-summary" class="summary-grid"></div>
+      <button id="btn-restart-campaign" class="ed-btn ed-btn-primary" style="font-size:17px;padding:11px 28px;min-height:48px;">
+        Launch New 1848 Campaign
+      </button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

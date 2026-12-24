@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>The Compromise Line — 1820–1860 Senate Equilibrium Sim</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Historical-Atlas HUD Bar -->
+    <header class="atlas-header" aria-label="Simulation Status">
+      <div class="header-left">
+        <div class="brand-block">
+          <span class="brand-kicker">SENATE ATLAS</span>
+          <h1 class="brand-title">The Compromise Line</h1>
+        </div>
+        <nav class="timeline-stepper" id="timeline-stepper" aria-label="Historical Timeline">
+          <!-- Populated by main.ts -->
+        </nav>
+      </div>
+
+      <div class="header-metrics">
+        <div class="metric-gauge" aria-label="Sectionalism Tension">
+          <div class="metric-label-row">
+            <span class="metric-label">Sectionalism Tension</span>
+            <span class="metric-value" id="tension-value">22%</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-fill" id="tension-fill" style="width: 22%;"></div>
+          </div>
+        </div>
+
+        <div class="party-badge" aria-label="Party Unity">
+          <span class="party-kicker">Party Unity · <strong id="unity-value">88%</strong></span>
+          <span class="party-status" id="party-label">Era of Good Feelings</span>
+        </div>
+
+        <button type="button" id="mute-btn" class="icon-btn" aria-label="Toggle Audio" title="Toggle Audio (M)">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace: Left Atlas Canvas + Right Analyst Panel -->
+    <main class="workspace">
+      <section class="atlas-pane" aria-label="Senate Semicircle and U.S. Territorial Map">
+        <canvas id="atlas-canvas"></canvas>
+      </section>
+
+      <aside class="analyst-pane" id="analyst-pane" aria-label="Congressional Crisis Analyst Panel">
+        <!-- Populated dynamically per turn / phase -->
+      </aside>
+    </main>
+
+    <!-- Title / Intro Overlay (over live animated parchment map) -->
+    <div class="modal-overlay" id="title-overlay" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+      <div class="parchment-modal intro-modal">
+        <div class="modal-rule-top">1820 – 1860 · HISTORICAL SENATE-EQUILIBRIUM SIM</div>
+        <h2 id="intro-title" class="modal-title">The Compromise Line</h2>
+        <p class="modal-lead">
+          Step onto the Senate floor as a <strong>historical political analyst</strong>. Across five turning points—from the <strong>Missouri Compromise (1820)</strong> to the <strong>Four-Way Election (1860)</strong>—track how western territories upset Free vs. Slave Senate parity, shattered geographic compromise lines, and fractured national parties into regional blocs.
+        </p>
+        <div class="intro-legend-row">
+          <span class="legend-chip chip-free">Free States (North)</span>
+          <span class="legend-chip chip-slave">Slave States (South)</span>
+          <span class="legend-chip chip-popular">Popular Sovereignty</span>
+          <span class="legend-chip chip-gold">36°30' Compromise Line</span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="start-btn" class="primary-btn">Begin Analysis</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End-of-Simulation Summary Overlay (after 1860) -->
+    <div class="modal-overlay hidden" id="summary-overlay" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="parchment-modal summary-modal">
+        <div class="modal-rule-top">FINAL ANALYST REPORT · 1820–1860</div>
+        <h2 id="summary-title" class="modal-title">Breakdown of Political Compromise</h2>
+        <div class="summary-stats" id="summary-stats">
+          <!-- Populated by main.ts -->
+        </div>
+        <div class="summary-ledger" id="summary-ledger">
+          <!-- Populated by main.ts -->
+        </div>
+        <p class="summary-synthesis" id="summary-synthesis"></p>
+        <div class="modal-actions">
+          <button type="button" id="replay-btn" class="primary-btn">Replay Simulation</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

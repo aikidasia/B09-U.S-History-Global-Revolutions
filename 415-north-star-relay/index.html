@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>North Star Relay</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root">
+    <div id="phaser-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div id="ui-overlay">
+      <!-- Top HUD Bar (visible during gameplay) -->
+      <header id="hud-bar" class="hidden" aria-label="Night Watch Status">
+        <div class="hud-group hud-left">
+          <div class="hud-pill hud-night">
+            <span class="hud-label">Watch</span>
+            <span id="hud-night-val" class="hud-value">Night 1 / 5</span>
+          </div>
+          <div class="hud-pill hud-phase">
+            <span id="hud-phase-val" class="hud-value">Dusk Planning</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div class="hud-pill" title="Travelers guided safely to Northern &amp; Canadian sanctuaries">
+            <span class="hud-icon" aria-hidden="true">★</span>
+            <span class="hud-label">Sanctuary</span>
+            <span id="hud-sanctuary-val" class="hud-value">0 / 10</span>
+          </div>
+          <div class="hud-pill" title="Network Secrecy — keep above 0%">
+            <span class="hud-icon" aria-hidden="true">◐</span>
+            <span class="hud-label">Secrecy</span>
+            <span id="hud-secrecy-val" class="hud-value">100%</span>
+          </div>
+          <div class="hud-pill" title="Shared Blankets &amp; Rations across waystations">
+            <span class="hud-icon" aria-hidden="true">✦</span>
+            <span class="hud-label">Supplies</span>
+            <span id="hud-supplies-val" class="hud-value">4</span>
+          </div>
+          <div class="hud-pill" title="Decoy Lanterns available tonight">
+            <span class="hud-icon" aria-hidden="true">◈</span>
+            <span class="hud-label">Decoys</span>
+            <span id="hud-decoys-val" class="hud-value">2</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Mute / Unmute">♪</button>
+          <button id="btn-help" class="icon-btn" type="button" aria-label="Field Guide" title="Field Guide">?</button>
+        </div>
+      </header>
+
+      <!-- Right-side Stationmaster Dispatch Drawer -->
+      <aside id="dispatch-panel" class="hidden" aria-label="Stationmaster Dispatch">
+        <div id="dispatch-content"></div>
+      </aside>
+
+      <!-- Bottom Action Bar & Night 1 Compass Tip -->
+      <footer id="bottom-bar" class="hidden">
+        <div id="guide-banner" class="guide-banner hidden">
+          <span class="guide-star" aria-hidden="true">✦</span>
+          <span id="guide-text"></span>
+        </div>
+        <div class="bottom-actions">
+          <button id="btn-speed" class="secondary-btn hidden" type="button">2× Pace</button>
+          <button id="btn-advance" class="primary-btn" type="button">Begin Night Watch</button>
+        </div>
+      </footer>
+
+      <!-- Title Screen Overlay -->
+      <section id="title-screen" class="modal-backdrop">
+        <div class="title-card">
+          <div class="polaris-emblem" aria-hidden="true">✦</div>
+          <p class="title-eyebrow">1850s Twilight Logistics</p>
+          <h1 class="game-title">North Star Relay</h1>
+          <p class="title-framing">
+            As dusk settles over the valley, coordinate coded lantern signals, river-ferry timetables, and rural safe-house waypoints beneath the North Star. Guide every group of travelers northward through fog, shifting patrols, and rising waters to northern and Canadian sanctuaries.
+          </p>
+          <div class="title-best hidden" id="title-best-row">
+            Best Watch: <span id="title-best-val"></span>
+          </div>
+          <div class="title-actions">
+            <button id="btn-start" class="primary-btn large-btn" type="button">Begin Dusk Watch</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dawn Report Modal -->
+      <section id="dawn-modal" class="modal-backdrop hidden">
+        <div class="report-card">
+          <p class="report-eyebrow" id="dawn-eyebrow">Dawn Report</p>
+          <h2 class="report-title" id="dawn-title">Night 1 Complete</h2>
+          <ul id="dawn-events" class="report-list"></ul>
+          <div id="dawn-forecast" class="forecast-box"></div>
+          <div class="report-actions">
+            <button id="btn-next-dusk" class="primary-btn" type="button">Prepare Next Dusk</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- End Screen (Victory / Defeat) -->
+      <section id="end-modal" class="modal-backdrop hidden">
+        <div class="report-card">
+          <div class="polaris-emblem" id="end-emblem" aria-hidden="true">★</div>
+          <p class="report-eyebrow" id="end-eyebrow">Dawn Over the Border</p>
+          <h2 class="report-title" id="end-title">Sanctuary Reached</h2>
+          <p class="report-summary" id="end-summary"></p>
+          <div id="end-stats" class="stats-grid"></div>
+          <div class="report-actions">
+            <button id="btn-restart" class="primary-btn large-btn" type="button">Begin New Watch</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Field Guide Modal -->
+      <section id="help-modal" class="modal-backdrop hidden">
+        <div class="report-card help-card">
+          <p class="report-eyebrow">Stationmaster's Field Guide</p>
+          <h2 class="report-title">Signals &amp; Watch Rules</h2>
+          <ul class="report-list help-list">
+            <li><strong>Plot Routes:</strong> Tap a glowing waystation with travelers, then tap a connected northward station to set tonight's path.</li>
+            <li><strong>Coded Lanterns:</strong> <em>Amber</em> proceeds normally; <em>Blue</em> holds &amp; hides travelers; <em>Red</em> shutters a station to divert to backup shelter.</li>
+            <li><strong>River Ferries:</strong> Switch a ferry's window (<em>Early Dusk</em> / <em>Late Night</em>) to avoid riverbank patrols. Flooded ferries require rerouting.</li>
+            <li><strong>Decoys &amp; Fog:</strong> Place a <em>Decoy Lantern</em> on a patrolled route to draw patrols away. <em>Thick Fog</em> slows travel but hides groups from patrols.</li>
+            <li><strong>Supplies &amp; Book Drops:</strong> Share <em>Blankets &amp; Rations</em> to restore stamina. Rural churches hold <em>Hidden Book Drops</em> (+2 Supplies).</li>
+          </ul>
+          <div class="report-actions">
+            <button id="btn-close-help" class="primary-btn" type="button">Return to Map</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

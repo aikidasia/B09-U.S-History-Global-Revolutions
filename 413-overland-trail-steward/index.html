@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Overland Trail Steward</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f5ebd6;
+      --parchment-dark: #e6d5b2;
+      --parchment-glass: rgba(245, 235, 214, 0.94);
+      --ink: #2b2118;
+      --ink-muted: #5c4938;
+      --brass: #9b6b2f;
+      --brass-light: #c8974e;
+      --sienna: #9c4221;
+      --sage: #3f6a4d;
+      --sage-light: #5c8f6c;
+      --river: #2c5e7a;
+      --crimson: #8f2d26;
+      --shadow: 0 6px 24px rgba(32, 22, 12, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #231b14;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: 6px;
+      border: 1.5px solid var(--brass);
+      background: linear-gradient(180deg, #fbf4e4 0%, #e7d4ae 100%);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(32, 22, 12, 0.22);
+      transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: normal;
+      text-align: center;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fffaf0 0%, #eeddb9 100%);
+      border-color: #7c511d;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #b5532a 0%, #873717 100%);
+      color: #fff8eb;
+      border-color: #5e240d;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #c95f32 0%, #9b411c 100%);
+    }
+
+    .btn-sage {
+      background: linear-gradient(180deg, #4b7d5b 0%, #345c41 100%);
+      color: #f6f4ec;
+      border-color: #24422e;
+    }
+
+    .btn-sage:hover:not(:disabled) {
+      background: linear-gradient(180deg, #568e68 0%, #3d6b4c 100%);
+    }
+
+    .btn-active {
+      background: linear-gradient(180deg, #3c6980 0%, #26485b 100%);
+      color: #fff9ec;
+      border-color: #193240;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.35), 0 0 0 2px rgba(200, 151, 78, 0.5);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 13px;
+      min-height: 34px;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(35, 24, 14, 0.25) 0%, rgba(28, 19, 11, 0.62) 100%);
+      pointer-events: auto;
+    }
+
+    .title-plaque {
+      max-width: 580px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(248, 240, 222, 0.95) 0%, rgba(235, 219, 187, 0.95) 100%);
+      border: 3px double var(--brass);
+      border-radius: 10px;
+      padding: 26px 28px 24px;
+      text-align: center;
+      box-shadow: 0 14px 40px rgba(20, 12, 6, 0.55);
+    }
+
+    .title-eyebrow {
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sienna);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .title-heading {
+      font-size: clamp(30px, 4.8vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .title-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 0 18px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .pillar-chip {
+      background: rgba(255, 250, 240, 0.72);
+      border: 1px solid rgba(155, 107, 47, 0.45);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .pillar-chip strong {
+      display: block;
+      color: var(--sienna);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .title-cta-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .title-cta-row .btn-primary {
+      font-size: 17px;
+      padding: 12px 28px;
+      min-height: 46px;
+    }
+
+    .ledger-badge {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Outfitting Screen */
+    #outfit-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(26, 18, 11, 0.56);
+      pointer-events: auto;
+    }
+
+    .outfit-card {
+      width: 100%;
+      max-width: 840px;
+      max-height: calc(100dvh - 20px);
+      display: flex;
+      flex-direction: column;
+      background: var(--parchment-glass);
+      border: 2.5px solid var(--brass);
+      border-radius: 10px;
+      padding: 14px 18px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .outfit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1.5px solid rgba(155, 107, 47, 0.4);
+      padding-bottom: 7px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .outfit-header h2 {
+      margin: 0;
+      font-size: 21px;
+      color: var(--ink);
+    }
+
+    .outfit-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .section-title {
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sienna);
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .cargo-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 9px;
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid rgba(155, 107, 47, 0.32);
+      border-radius: 6px;
+      margin-bottom: 5px;
+    }
+
+    .cargo-info strong {
+      display: block;
+      font-size: 13.5px;
+      line-height: 1.15;
+    }
+
+    .cargo-info small {
+      font-size: 11.5px;
+      line-height: 1.2;
+      color: var(--ink-muted);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stepper button {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      min-height: 30px;
+      font-size: 15px;
+    }
+
+    .stepper span {
+      min-width: 44px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .weight-meter {
+      margin-top: 6px;
+      padding: 7px 9px;
+      background: rgba(43, 33, 24, 0.08);
+      border-radius: 6px;
+      border: 1px solid rgba(155, 107, 47, 0.35);
+    }
+
+    .weight-bar-track {
+      height: 9px;
+      background: rgba(43, 33, 24, 0.16);
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 4px 0 3px;
+    }
+
+    .weight-bar-fill {
+      height: 100%;
+      background: var(--sage);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .departure-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      background: rgba(255, 250, 238, 0.78);
+      border: 1.5px solid rgba(155, 107, 47, 0.45);
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink);
+    }
+
+    .departure-option.selected {
+      background: #fff6df;
+      border-color: var(--sienna);
+      box-shadow: 0 0 0 2px rgba(156, 66, 33, 0.25);
+    }
+
+    .departure-option strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .departure-option small {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .outfit-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1.5px solid rgba(155, 107, 47, 0.35);
+      flex-shrink: 0;
+    }
+
+    /* Active Trail HUD */
+    #trail-hud {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      align-items: center;
+      background: var(--parchment-glass);
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 6px 12px;
+      box-shadow: 0 3px 12px rgba(25, 16, 8, 0.28);
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-value.warn { color: var(--sienna); }
+    .stat-value.danger { color: var(--crimson); }
+    .stat-value.good { color: var(--sage); }
+
+    .hud-top-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Mid-screen Toast & Overlay Legend */
+    .hud-mid {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 8px 0;
+      position: relative;
+      pointer-events: none;
+    }
+
+    #overlay-legend {
+      background: rgba(29, 44, 52, 0.9);
+      color: #f4ebd8;
+      border: 1.5px solid #c8974e;
+      border-radius: 8px;
+      padding: 9px 12px;
+      max-width: 280px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      box-shadow: var(--shadow);
+    }
+
+    #overlay-legend h4 {
+      margin: 0 0 5px;
+      font-size: 13.5px;
+      color: #f3c878;
+      letter-spacing: 0.04em;
+    }
+
+    .overlay-metric-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 3px;
+    }
+
+    #cargo-drawer {
+      background: var(--parchment-glass);
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 10px 14px;
+      width: 256px;
+      box-shadow: var(--shadow);
+      margin-left: auto;
+    }
+
+    #cargo-drawer h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--sienna);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .manifest-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(155, 107, 47, 0.3);
+    }
+
+    #trail-toast {
+      position: absolute;
+      left: 50%;
+      top: 6px;
+      transform: translateX(-50%);
+      background: rgba(43, 33, 24, 0.9);
+      color: #fbf3e2;
+      border: 1px solid var(--brass-light);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 13px;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: opacity 0.25s ease;
+    }
+
+    /* Bottom Dock: Elevation Strip + Controls */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .topo-strip {
+      background: var(--parchment-glass);
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 5px 10px 4px;
+      box-shadow: 0 3px 12px rgba(25, 16, 8, 0.26);
+    }
+
+    .topo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .season-bands-legend {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .band-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    #topo-svg {
+      display: block;
+      width: 100%;
+      height: 44px;
+    }
+
+    .action-dock {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--parchment-glass);
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 6px 10px;
+      box-shadow: 0 3px 12px rgba(25, 16, 8, 0.28);
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .dock-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      font-weight: 700;
+      margin-right: 2px;
+    }
+
+    /* Encounter & Report Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(24, 17, 10, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: calc(100dvh - 28px);
+      overflow-y: auto;
+      background: linear-gradient(180deg, #faf2e1 0%, #ead8b5 100%);
+      border: 2.5px solid var(--brass);
+      border-radius: 10px;
+      padding: 18px 22px;
+      box-shadow: 0 14px 40px rgba(18, 11, 5, 0.55);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(156, 66, 33, 0.14);
+      color: var(--sienna);
+      margin-bottom: 6px;
+    }
+
+    .modal-tag.diplomacy { background: rgba(44, 94, 122, 0.16); color: var(--river); }
+    .modal-tag.river { background: rgba(44, 94, 122, 0.16); color: var(--river); }
+    .modal-tag.ecology { background: rgba(63, 106, 77, 0.18); color: var(--sage); }
+
+    .modal-card h3 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .modal-card p {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #3a2d21;
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .choice-btn .choice-title {
+      font-weight: 700;
+      font-size: 15px;
+      display: block;
+    }
+
+    .choice-btn .choice-desc {
+      font-weight: 400;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      display: block;
+    }
+
+    .choice-btn .choice-cost {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sienna);
+      background: rgba(156, 66, 33, 0.1);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    /* Report Grid */
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .report-box {
+      background: rgba(255, 251, 242, 0.78);
+      border: 1px solid rgba(155, 107, 47, 0.4);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .report-box small {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .report-box strong {
+      display: block;
+      font-size: 19px;
+      margin-top: 2px;
+      color: var(--ink);
+    }
+
+    /* Responsive tweaks for narrow portrait & landscape phones (844x390) */
+    @media (max-width: 680px) {
+      .outfit-grid {
+        grid-template-columns: 1fr;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 4px 8px;
+      }
+      .outfit-card {
+        padding: 8px 12px;
+      }
+      .outfit-header {
+        padding-bottom: 4px;
+        margin-bottom: 6px;
+      }
+      .outfit-header h2 {
+        font-size: 16px;
+      }
+      .cargo-info small {
+        display: none;
+      }
+      .cargo-row {
+        padding: 3px 7px;
+        margin-bottom: 3px;
+      }
+      .stepper button {
+        width: 26px;
+        height: 26px;
+        min-height: 26px;
+      }
+      .departure-option {
+        padding: 5px 8px;
+        margin-bottom: 4px;
+      }
+      .departure-option small {
+        font-size: 11px;
+        line-height: 1.15;
+      }
+      .outfit-footer {
+        margin-top: 6px;
+        padding-top: 6px;
+      }
+      .hud-stats-strip {
+        padding: 4px 8px;
+        gap: 4px 8px;
+      }
+      .stat-label { font-size: 9.5px; }
+      .stat-value { font-size: 12.5px; }
+      .topo-strip {
+        padding: 3px 8px;
+      }
+      #topo-svg {
+        height: 30px;
+      }
+      .action-dock {
+        padding: 4px 8px;
+      }
+      .btn-sm {
+        padding: 4px 8px;
+        font-size: 12px;
+        min-height: 30px;
+      }
+      .title-plaque {
+        padding: 14px 18px;
+      }
+      .title-pillars {
+        display: none;
+      }
+      #overlay-legend {
+        padding: 6px 9px;
+        font-size: 11.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Title Screen -->
+    <div id="title-screen" class="interactive">
+      <div class="title-plaque">
+        <div class="title-eyebrow">1846 Westward Survey &amp; Logistics Sim</div>
+        <h1 class="title-heading">Overland Trail Steward</h1>
+        <p class="title-subtitle">
+          Guide a covered wagon train across 2,000 miles of prairie, rivers, and mountain passes before October snows—while surveying treaty boundaries, bison corridors, and the human footprint on Indigenous homelands.
+        </p>
+        <div class="title-pillars">
+          <div class="pillar-chip">
+            <strong>Wagon Logistics</strong>
+            Balance flour, water, spare axles &amp; payload weight for river crossings.
+          </div>
+          <div class="pillar-chip">
+            <strong>Beat October Snows</strong>
+            Time your spring departure and pace across five elevation zones.
+          </div>
+          <div class="pillar-chip">
+            <strong>Eco &amp; Diplomatic Map</strong>
+            Toggle the survey overlay to log treaties, bison herds &amp; grazing impact.
+          </div>
+        </div>
+        <div class="title-cta-row">
+          <button id="btn-start-game" class="btn btn-primary">Begin Outfitting</button>
+          <button id="btn-title-mute" class="btn">Sound: On</button>
+        </div>
+        <div id="title-ledger" class="ledger-badge"></div>
+      </div>
+    </div>
+
+    <!-- Outfitting & Departure Screen -->
+    <div id="outfit-screen" class="hidden interactive">
+      <div class="outfit-card">
+        <div class="outfit-header">
+          <h2>Independence Outfitting &amp; Departure</h2>
+          <span id="outfit-budget" style="font-weight:700; color:var(--sienna); font-size:15px;">Budget: $420</span>
+        </div>
+        <div class="outfit-grid">
+          <div>
+            <div class="section-title">Wagon Cargo Manifest</div>
+            <div id="outfit-cargo-list"></div>
+            <div class="weight-meter">
+              <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
+                <span>Payload Weight</span>
+                <span id="outfit-weight-label">0 / 2,000 lb</span>
+              </div>
+              <div class="weight-bar-track">
+                <div id="outfit-weight-fill" class="weight-bar-fill" style="width:50%;"></div>
+              </div>
+              <small id="outfit-weight-hint" style="color:var(--ink-muted); font-size:12px;"></small>
+            </div>
+          </div>
+          <div>
+            <div class="section-title">Departure Window</div>
+            <div id="outfit-departure-list"></div>
+            <div style="margin-top:10px; padding:10px; background:rgba(63,106,77,0.1); border:1px solid rgba(63,106,77,0.35); border-radius:6px; font-size:12.5px; line-height:1.4;">
+              <strong style="color:var(--sage);">Steward's Brief:</strong> Clear the Mountain Passes (1,750 mi) before October 1 snows. Carry Trade Goods for respectful treaty diplomacy and Herbs to brew natural trail remedies.
+            </div>
+          </div>
+        </div>
+        <div class="outfit-footer">
+          <button id="btn-outfit-preset" class="btn btn-sm">Balanced Loadout</button>
+          <button id="btn-depart-trail" class="btn btn-primary">Depart Westward →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Trail HUD -->
+    <div id="trail-hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-stats-strip interactive">
+          <div class="stat-pill">
+            <span class="stat-label">Date</span>
+            <span id="hud-date" class="stat-value">Apr 20</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Progress</span>
+            <span id="hud-miles" class="stat-value">0 / 2,000 mi</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Weather</span>
+            <span id="hud-weather" class="stat-value">Spring Rain</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Health</span>
+            <span id="hud-health" class="stat-value good">100%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Morale</span>
+            <span id="hud-morale" class="stat-value good">90%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Wagon</span>
+            <span id="hud-wagon" class="stat-value good">100%</span>
+          </div>
+        </div>
+
+        <div class="hud-top-actions interactive">
+          <button id="btn-toggle-overlay" class="btn btn-sm">Eco &amp; Treaty Map</button>
+          <button id="btn-toggle-cargo" class="btn btn-sm">Cargo Manifest</button>
+          <button id="btn-hud-mute" class="btn btn-sm" aria-label="Toggle Sound">Sound</button>
+        </div>
+      </div>
+
+      <div class="hud-mid">
+        <div id="overlay-legend" class="hidden interactive">
+          <h4 id="overlay-territory-name">Territory Survey</h4>
+          <div id="overlay-territory-note">Toggle to inspect treaty boundaries &amp; grazing impact.</div>
+          <div class="overlay-metric-row"><span>Treaty Respect:</span><strong id="ov-treaty">100%</strong></div>
+          <div class="overlay-metric-row"><span>Bison Disturbance:</span><strong id="ov-bison">Low</strong></div>
+          <div class="overlay-metric-row"><span>Grazing Footprint:</span><strong id="ov-grazing">Light</strong></div>
+          <div style="margin-top:7px;">
+            <button id="btn-log-territory" class="btn btn-sage btn-sm" style="width:100%;">Log Treaty &amp; Grazing Survey</button>
+          </div>
+        </div>
+
+        <div id="trail-toast" class="hidden"></div>
+
+        <div id="cargo-drawer" class="hidden interactive">
+          <h4><span>Cargo Manifest</span><span id="cargo-weight-summary">0 / 2,000 lb</span></h4>
+          <div id="cargo-manifest-rows"></div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button id="btn-quick-repair" class="btn btn-sm" style="flex:1;">Repair Wagon</button>
+            <button id="btn-quick-barter" class="btn btn-sm" style="flex:1;">Barter</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="topo-strip interactive">
+          <div class="topo-header">
+            <span id="topo-region-label"><strong>Region:</strong> Prairie (850 ft)</span>
+            <span class="season-bands-legend">
+              <span><i class="band-dot" style="background:#5c8f6c;"></i>Spring</span>
+              <span><i class="band-dot" style="background:#d9a441;"></i>Summer</span>
+              <span><i class="band-dot" style="background:#c46a34;"></i>Autumn</span>
+              <span><i class="band-dot" style="background:#7a9eb8;"></i>Oct Snow</span>
+            </span>
+          </div>
+          <svg id="topo-svg" viewBox="0 0 1000 56" preserveAspectRatio="none"></svg>
+        </div>
+
+        <div class="action-dock interactive">
+          <div class="dock-group">
+            <span class="dock-label">Pace:</span>
+            <button id="btn-pace-steady" class="btn btn-sm btn-active">Steady</button>
+            <button id="btn-pace-grueling" class="btn btn-sm">Grueling</button>
+            <button id="btn-pace-halt" class="btn btn-sm">Halt &amp; Rest</button>
+          </div>
+          <div class="dock-group">
+            <span class="dock-label">Rations:</span>
+            <button id="btn-rat-filling" class="btn btn-sm btn-active">Filling</button>
+            <button id="btn-rat-meager" class="btn btn-sm">Meager</button>
+            <button id="btn-rat-bare" class="btn btn-sm">Bare</button>
+          </div>
+          <div class="dock-group">
+            <button id="btn-act-scavenge" class="btn btn-sm">Scavenge</button>
+            <button id="btn-act-medicine" class="btn btn-sm">Brew Medicine</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Encounter Modal -->
+    <div id="encounter-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <span id="enc-tag" class="modal-tag">Trail Event</span>
+        <h3 id="enc-title">Encounter Title</h3>
+        <p id="enc-body">Encounter description.</p>
+        <div id="enc-choices" class="choice-list"></div>
+      </div>
+    </div>
+
+    <!-- Final Steward's Report Modal -->
+    <div id="report-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <span id="rep-tag" class="modal-tag ecology">Steward's Final Report</span>
+        <h3 id="rep-title">Journey Complete</h3>
+        <p id="rep-summary"></p>
+        <div id="rep-grid" class="report-grid"></div>
+        <p id="rep-reflection" style="font-size:13.5px; background:rgba(63,106,77,0.1); padding:10px 12px; border-radius:6px; border-left:3px solid var(--sage);"></p>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button id="btn-restart-expedition" class="btn btn-primary">New Expedition</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

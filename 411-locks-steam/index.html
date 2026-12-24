@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Locks &amp; Steam — 1825 Canal &amp; Freight Survey</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #F4ECD8;
+      --parchment-dark: #E6D8B8;
+      --parchment-panel: rgba(244, 236, 216, 0.95);
+      --ink: #2B2118;
+      --ink-muted: #5C4B3B;
+      --water: #4A6B82;
+      --sage: #6E7F5E;
+      --brass: #C88A36;
+      --brass-dark: #9B651D;
+      --crimson: #9E3329;
+      --border: #7A6347;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--parchment);
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    #hud-layer.hidden {
+      display: none;
+    }
+
+    .engraved-panel {
+      background: var(--parchment-panel);
+      border: 2px solid var(--ink);
+      box-shadow: inset 0 0 0 1px var(--brass), 0 3px 10px rgba(43, 33, 24, 0.24);
+      border-radius: 3px;
+      pointer-events: auto;
+    }
+
+    /* Top Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      flex-wrap: nowrap;
+      min-height: 44px;
+    }
+
+    .top-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-val.highlight-good {
+      color: #2E6B3E;
+    }
+
+    .stat-val.highlight-warn {
+      color: var(--crimson);
+    }
+
+    .stat-val.highlight-brass {
+      color: var(--brass-dark);
+    }
+
+    .season-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border: 1px solid var(--ink);
+      background: var(--parchment-dark);
+      border-radius: 2px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .season-badge.winter {
+      background: #D6E4EC;
+      border-color: var(--water);
+      color: #1F3A4D;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-engraved {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--parchment);
+      border: 1.5px solid var(--ink);
+      border-radius: 2px;
+      padding: 5px 10px;
+      min-height: 34px;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.08s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-engraved:hover {
+      background: var(--parchment-dark);
+    }
+
+    .btn-engraved:active {
+      transform: translateY(1px);
+    }
+
+    .btn-engraved.active {
+      background: var(--ink);
+      color: var(--parchment);
+      border-color: var(--brass);
+    }
+
+    .btn-engraved.primary {
+      background: var(--brass);
+      color: #FFFDF7;
+      border-color: var(--ink);
+      text-shadow: 0 1px 1px rgba(43, 33, 24, 0.5);
+    }
+
+    .btn-engraved.primary:hover {
+      background: #B67A2A;
+    }
+
+    .btn-engraved.danger {
+      background: var(--crimson);
+      color: #FFFDF7;
+      border-color: var(--ink);
+      animation: pulse-warn 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulse-warn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(158, 51, 41, 0.55); }
+      50% { box-shadow: 0 0 0 5px rgba(158, 51, 41, 0); }
+    }
+
+    /* Compact Objective Strip directly below top bar */
+    #objective-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      line-height: 1.2;
+      flex-wrap: wrap;
+    }
+
+    #objective-strip .obj-title {
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brass-dark);
+      white-space: nowrap;
+    }
+
+    .obj-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .obj-item.done {
+      color: #2E6B3E;
+      font-weight: 700;
+    }
+
+    /* Middle Region: Left Alert + Bottom-center Toasts + Right Ledger Drawer */
+    #middle-region {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 6px 0;
+      pointer-events: none;
+      min-height: 0;
+      position: relative;
+    }
+
+    #left-notices {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+
+    #alert-banner {
+      display: none;
+      padding: 6px 10px;
+      background: rgba(158, 51, 41, 0.94);
+      color: #FFFDF7;
+      border: 2px solid var(--ink);
+      border-radius: 3px;
+      font-size: 12.5px;
+      pointer-events: auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    #alert-banner.visible {
+      display: flex;
+    }
+
+    #toast-area {
+      position: absolute;
+      left: 50%;
+      bottom: 4px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 15;
+      max-width: min(520px, 85vw);
+    }
+
+    .toast-msg {
+      background: rgba(43, 33, 24, 0.92);
+      color: var(--parchment);
+      border-left: 3px solid var(--brass);
+      padding: 4px 12px;
+      font-size: 12.5px;
+      border-radius: 2px;
+      text-align: center;
+      animation: fadeSlideIn 0.2s ease-out;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Right Ledger Panel */
+    #ledger-panel {
+      width: 266px;
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    #ledger-panel.collapsed {
+      display: none;
+    }
+
+    .panel-heading {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      padding-bottom: 2px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .freight-compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .freight-compare-table th {
+      text-align: left;
+      font-weight: 700;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--border);
+      padding: 2px 3px;
+      font-size: 11px;
+    }
+
+    .freight-compare-table td {
+      padding: 2.5px 3px;
+      border-bottom: 1px dotted rgba(92, 75, 59, 0.35);
+    }
+
+    .freight-compare-table tr.active-mode {
+      background: rgba(200, 138, 54, 0.22);
+      font-weight: 700;
+    }
+
+    #cross-section-box {
+      background: #EFE4CA;
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      padding: 4px;
+    }
+
+    #cross-section-svg {
+      width: 100%;
+      height: 82px;
+      display: block;
+    }
+
+    #cross-section-caption {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .hub-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .hub-chip {
+      background: rgba(230, 216, 184, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 3px 5px;
+      font-size: 11.5px;
+      line-height: 1.2;
+    }
+
+    .hub-chip.boomed {
+      border-color: var(--brass-dark);
+      background: rgba(200, 138, 54, 0.18);
+    }
+
+    .hub-chip-name {
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .hub-chip-sub {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Bottom Engineer's Toolbar */
+    #bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      font-family: 'Spectral', Georgia, serif;
+      background: var(--parchment);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      padding: 5px 9px;
+      min-height: 44px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      line-height: 1.15;
+      transition: background 0.12s, transform 0.08s;
+      position: relative;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      background: var(--parchment-dark);
+    }
+
+    .tool-btn.selected {
+      background: var(--ink);
+      color: var(--parchment);
+      border-color: var(--brass);
+      box-shadow: 0 0 0 1.5px var(--brass);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .tool-name {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .tool-cost {
+      font-size: 11px;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+
+    #tool-hint {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      max-width: 310px;
+      line-height: 1.25;
+      text-align: right;
+    }
+
+    /* Title & Victory Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 33, 24, 0.46);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: var(--parchment);
+      border: 3px solid var(--ink);
+      box-shadow: inset 0 0 0 2px var(--brass), 0 12px 36px rgba(24, 16, 10, 0.5);
+      border-radius: 4px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px 26px;
+      text-align: center;
+      position: relative;
+    }
+
+    .modal-subtitle {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--brass-dark);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-size: 38px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      letter-spacing: 0.02em;
+      line-height: 1.05;
+      color: var(--ink);
+    }
+
+    .modal-rule {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--ink), var(--brass), var(--ink), transparent);
+      margin: 10px 0 14px 0;
+    }
+
+    .modal-copy {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink);
+      margin: 0 0 14px 0;
+    }
+
+    .modal-bullets {
+      text-align: left;
+      background: rgba(230, 216, 184, 0.55);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      margin: 0 0 16px 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      border-radius: 2px;
+    }
+
+    .modal-bullets div {
+      margin-bottom: 4px;
+    }
+
+    .modal-bullets div:last-child {
+      margin-bottom: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-start {
+      font-size: 18px;
+      padding: 10px 28px;
+      min-height: 48px;
+    }
+
+    #ledger-toggle-btn {
+      display: none;
+    }
+
+    /* Responsive rules for editor pane (~820px) and phone landscape (844x390) */
+    @media (max-width: 960px) {
+      #ledger-toggle-btn {
+        display: inline-flex;
+      }
+      #ledger-panel {
+        position: absolute;
+        right: 0;
+        top: 6px;
+        bottom: 6px;
+        width: 254px;
+        z-index: 20;
+      }
+      #tool-hint {
+        display: none;
+      }
+    }
+
+    @media (max-height: 480px) {
+      #hud-layer {
+        padding: 4px 8px;
+      }
+      #top-bar {
+        padding: 3px 8px;
+        min-height: 34px;
+      }
+      .top-stats {
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .stat-label {
+        font-size: 9.5px;
+      }
+      .stat-val {
+        font-size: 13px;
+      }
+      .season-badge {
+        font-size: 11.5px;
+        padding: 1px 6px;
+      }
+      .btn-engraved {
+        min-height: 28px;
+        padding: 3px 7px;
+        font-size: 12px;
+      }
+      #objective-strip {
+        margin-top: 3px;
+        padding: 2px 8px;
+        font-size: 11px;
+      }
+      #bottom-bar {
+        padding: 3px 8px;
+      }
+      .tool-btn {
+        min-height: 40px;
+        padding: 3px 7px;
+      }
+      .tool-name {
+        font-size: 12px;
+      }
+      .modal-card {
+        padding: 12px 18px;
+      }
+      .modal-title {
+        font-size: 26px;
+      }
+      .modal-copy, .modal-bullets {
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="hud-layer">
+    <!-- Top Ledger Bar -->
+    <div id="top-bar" class="engraved-panel">
+      <div class="top-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Treasury</span>
+          <span id="stat-treasury" class="stat-val highlight-brass">$2,200</span>
+        </div>
+        <div class="stat-pill">
+          <span id="stat-season" class="season-badge">Spring 1825</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Freight</span>
+          <span id="stat-rate" class="stat-val highlight-warn">$100/ton</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Transit</span>
+          <span id="stat-days" class="stat-val">14d</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Grain</span>
+          <span id="stat-grain" class="stat-val">0t</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Stockpile</span>
+          <span id="stat-stockpile" class="stat-val">0/80t</span>
+        </div>
+      </div>
+      <div class="top-controls">
+        <button id="btn-speed" class="btn-engraved" title="Toggle simulation speed">1×</button>
+        <button id="btn-pause" class="btn-engraved" title="Pause / Resume">Pause</button>
+        <button id="ledger-toggle-btn" class="btn-engraved" title="Toggle Freight Ledger">Ledger</button>
+        <button id="btn-mute" class="btn-engraved" title="Toggle Audio">Sound</button>
+      </div>
+    </div>
+
+    <!-- Compact Objective Strip -->
+    <div id="objective-strip" class="engraved-panel">
+      <span class="obj-title">1825 Charter Objectives</span>
+      <div class="obj-row">
+        <span id="obj-rate" class="obj-item">○ Freight ≤ $15/ton</span>
+        <span id="obj-hubs" class="obj-item">○ Boom 3 Hubs (0/3)</span>
+        <span id="obj-grain" class="obj-item">○ 500t to NY (0/500)</span>
+      </div>
+    </div>
+
+    <!-- Middle Region -->
+    <div id="middle-region">
+      <div id="left-notices">
+        <div id="alert-banner">
+          <span id="alert-text">Turnpike saboteurs damaged a lock gate!</span>
+          <button id="btn-quick-repair" class="btn-engraved danger">Repair ($60)</button>
+        </div>
+      </div>
+      <div id="toast-area"></div>
+
+      <!-- Right Surveyor's Ledger -->
+      <aside id="ledger-panel" class="engraved-panel">
+        <div>
+          <div class="panel-heading">
+            <span>Freight &amp; Transit Ledger</span>
+            <span id="ledger-bonus" style="font-size:11px; color:#2E6B3E;"></span>
+          </div>
+          <table class="freight-compare-table">
+            <thead>
+              <tr><th>Mode</th><th>Cost/Ton</th><th>Transit</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr id="mode-row-wagon"><td>Wagon</td><td>$100</td><td>14 days</td><td id="mode-st-wagon">Active</td></tr>
+              <tr id="mode-row-canal"><td>Canal Barge</td><td>$10</td><td>5 days</td><td id="mode-st-canal">Needs Locks</td></tr>
+              <tr id="mode-row-steam"><td>Steamboat</td><td>$8</td><td>3 days</td><td id="mode-st-steam">0 Fleets</td></tr>
+              <tr id="mode-row-rail"><td>Railroad</td><td>$12</td><td>2 days</td><td id="mode-st-rail">Locked</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <div class="panel-heading">
+            <span>Elevation Cross-Section</span>
+            <span id="elev-readout" style="font-size:11px; color:var(--ink-muted);">570ft → 0ft</span>
+          </div>
+          <div id="cross-section-box">
+            <svg id="cross-section-svg" viewBox="0 0 240 82" preserveAspectRatio="none"></svg>
+            <div id="cross-section-caption">Hover a tile to inspect elevation &amp; stepped lock drops.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-heading">
+            <span>Inland &amp; Atlantic Hubs</span>
+            <span id="boomed-count" style="font-size:11px;">0 / 3 Boomed</span>
+          </div>
+          <div id="hub-list" class="hub-list"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Engineer's Toolbar -->
+    <div id="bottom-bar" class="engraved-panel">
+      <div class="tool-group" id="tool-buttons">
+        <button class="tool-btn selected" data-tool="canal">
+          <span class="tool-name">1. Canal</span>
+          <span class="tool-cost">$120</span>
+        </button>
+        <button class="tool-btn" data-tool="lock">
+          <span class="tool-name">2. Canal Lock</span>
+          <span class="tool-cost">$260</span>
+        </button>
+        <button class="tool-btn" data-tool="steamboat">
+          <span class="tool-name">3. Steamboat</span>
+          <span class="tool-cost">$350</span>
+        </button>
+        <button class="tool-btn" data-tool="warehouse">
+          <span class="tool-name">4. Warehouse</span>
+          <span class="tool-cost">$200</span>
+        </button>
+        <button class="tool-btn" data-tool="telegraph">
+          <span class="tool-name">5. Telegraph</span>
+          <span class="tool-cost">$150</span>
+        </button>
+        <button class="tool-btn" data-tool="rail" id="tool-rail" disabled>
+          <span class="tool-name">6. Railroad</span>
+          <span class="tool-cost">$450</span>
+        </button>
+        <button class="tool-btn" data-tool="inspect">
+          <span class="tool-name">7. Inspect</span>
+          <span class="tool-cost">Repair $60</span>
+        </button>
+      </div>
+      <div id="tool-hint">Dig flat canal segments across land. Use Canal Locks on dashed elevation steps.</div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-subtitle">1825 Civil Engineering &amp; Freight Survey</div>
+      <h1 class="modal-title">Locks &amp; Steam</h1>
+      <div class="modal-rule"></div>
+      <p class="modal-copy">
+        Connect Great Lakes grain farmers in <strong>Chicago</strong> &amp; <strong>Detroit</strong> to the Atlantic market at <strong>New York</strong>. Slash freight costs from <strong>$100/ton</strong> down to <strong>$10/ton</strong> and watch inland hub cities boom!
+      </p>
+      <div class="modal-bullets">
+        <div><strong>1. Dig Canals &amp; Stepped Locks:</strong> Build canals between Buffalo, Syracuse, and Albany, placing <em>Wooden Canal Locks</em> across elevation drops.</div>
+        <div><strong>2. Deploy Steamboats &amp; Warehouses:</strong> Launch paddle steamboats on Lake Erie &amp; the Hudson River, and stockpile grain before <em>Winter freezes</em>.</div>
+        <div><strong>3. Wire Telegraphs &amp; Guard Locks:</strong> String Morse lines for market bonuses and repair locks struck by rival toll saboteurs.</div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-start-game" class="btn-engraved primary btn-start">Begin Survey</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-subtitle">Market Revolution Achieved</div>
+      <h1 class="modal-title">Charter Fulfilled!</h1>
+      <div class="modal-rule"></div>
+      <p id="victory-summary" class="modal-copy">
+        Freight costs from the Great Lakes to New York have plunged, transforming frontier ports into thriving inland cities.
+      </p>
+      <div class="modal-actions">
+        <button id="btn-sandbox" class="btn-engraved primary btn-start">Continue in Sandbox</button>
+        <button id="btn-restart" class="btn-engraved btn-start">New Survey</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
