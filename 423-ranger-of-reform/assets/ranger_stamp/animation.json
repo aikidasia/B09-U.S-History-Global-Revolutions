@@ -1,0 +1,70 @@
+{
+  "anims": [
+    {
+      "key": "ranger_stamp",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "ranger_stamp__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "ranger_stamp__f010",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    128
+  ],
+  "contentBox": [
+    28,
+    33,
+    100,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

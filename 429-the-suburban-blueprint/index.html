@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>The Suburban Blueprint — Postwar Urban Policy Sim (1945–1975)</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --vellum: #f5efe2;
+      --vellum-card: rgba(247, 242, 230, 0.95);
+      --vellum-deep: #e7decb;
+      --ink: #1b2d3e;
+      --ink-muted: #4b6072;
+      --grid-line: rgba(43, 86, 118, 0.22);
+      --teal: #236477;
+      --teal-soft: #d7eaee;
+      --terracotta: #c45735;
+      --crimson: #b42c2c;
+      --crimson-soft: #f6dada;
+      --sage: #4c8055;
+      --sage-soft: #ddece0;
+      --ochre: #c88b22;
+      --cobalt: #1d64ab;
+      --shadow: 0 6px 20px rgba(27, 45, 62, 0.16);
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--vellum);
+      color: var(--ink);
+      font-family: 'SpaceMono', monospace;
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .brand-plate {
+      background: var(--vellum-card);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-family: 'Spectral', serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .timeline-plate {
+      background: var(--vellum-card);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 5px 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .year-readout {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--teal);
+      min-width: 58px;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .year-span {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-right: 4px;
+    }
+
+    .btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--vellum);
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.08s ease;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--vellum-deep);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: #1b5060;
+    }
+
+    .btn-accent {
+      background: var(--terracotta);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .btn-accent:hover {
+      background: #a94729;
+    }
+
+    .btn-active {
+      background: var(--ink);
+      color: var(--vellum);
+    }
+
+    .btn-active:hover {
+      background: #273e54;
+    }
+
+    /* Main Middle Layout: Left Overlay/Tools + Right Analyst Dossier */
+    .mid-area {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin: 10px 0;
+      min-height: 0;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 248px;
+    }
+
+    .panel-card {
+      background: var(--vellum-card);
+      border: 2px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-heading {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--grid-line);
+      padding-bottom: 4px;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Overlay Switcher */
+    .overlay-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .overlay-btn {
+      font-size: 11px;
+      padding: 6px 6px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      border: 1px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    /* Legend strip */
+    .legend-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-top: 7px;
+      font-size: 10px;
+      color: var(--ink);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Zoning Tool */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .tool-btn {
+      font-size: 11px;
+      padding: 6px 6px;
+      text-align: center;
+    }
+
+    /* District Inspector */
+    .inspector-name {
+      font-family: 'Spectral', serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .inspector-meta {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .inspector-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 8px;
+      font-size: 11px;
+    }
+
+    .grade-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-weight: 700;
+      font-size: 11px;
+      border: 1px solid var(--ink);
+    }
+
+    .grade-A { background: #cbe5d0; color: #194d26; }
+    .grade-B { background: #cfe3f2; color: #154266; }
+    .grade-C { background: #f3e4bd; color: #66490b; }
+    .grade-D { background: #f3c6c6; color: #7e1515; }
+
+    /* Right Analyst Dossier Panel */
+    .right-column {
+      width: 318px;
+      max-height: calc(100dvh - 110px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .policy-row {
+      margin-bottom: 7px;
+    }
+
+    .policy-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .policy-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .toggle-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .toggle-btn {
+      font-size: 11px;
+      padding: 6px 5px;
+      text-align: center;
+    }
+
+    .toggle-btn.selected-good {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    .toggle-btn.selected-warn {
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    /* Metrics KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .kpi-box {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid var(--grid-line);
+      border-radius: 4px;
+      padding: 5px 7px;
+    }
+
+    .kpi-title {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+
+    .kpi-sub {
+      font-size: 9.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Live SVG Chart */
+    .chart-wrap {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid var(--grid-line);
+      border-radius: 4px;
+      padding: 6px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .chart-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .chart-tab {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9.5px;
+      padding: 2px 6px;
+      border: 1px solid var(--ink);
+      background: var(--vellum);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .chart-tab.active {
+      background: var(--ink);
+      color: var(--vellum);
+    }
+
+    #trend-svg {
+      width: 100%;
+      height: 112px;
+      display: block;
+    }
+
+    /* Bottom Milestone Ticker */
+    .bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .milestone-banner {
+      background: var(--vellum-card);
+      border: 2px solid var(--ink);
+      border-left: 6px solid var(--ochre);
+      border-radius: var(--radius);
+      padding: 7px 12px;
+      box-shadow: var(--shadow);
+      max-width: 560px;
+    }
+
+    .milestone-title {
+      font-family: 'Spectral', serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .milestone-text {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+
+    /* Mobile Drawer Button (hidden on desktop) */
+    #btn-mobile-dossier {
+      display: none;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(245, 239, 226, 0.42), rgba(27, 45, 62, 0.56));
+      pointer-events: auto;
+    }
+
+    .title-folio {
+      background: var(--vellum);
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 0 18px 48px rgba(15, 28, 40, 0.38);
+      max-width: 580px;
+      width: 100%;
+      padding: 22px 26px;
+      position: relative;
+    }
+
+    .folio-stamp {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      border: 1.5px solid var(--terracotta);
+      padding: 2px 8px;
+      border-radius: 3px;
+      margin-bottom: 8px;
+    }
+
+    .folio-title {
+      font-family: 'Spectral', serif;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--ink);
+      margin: 0 0 8px 0;
+    }
+
+    .folio-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      margin: 0 0 14px 0;
+    }
+
+    .folio-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pillar-box {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1.5px solid var(--grid-line);
+      border-radius: 4px;
+      padding: 8px;
+      font-size: 11px;
+    }
+
+    .pillar-box strong {
+      display: block;
+      color: var(--teal);
+      margin-bottom: 2px;
+    }
+
+    .folio-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-start-main {
+      grid-column: 1 / -1;
+      font-size: 15px;
+      padding: 11px 22px;
+      letter-spacing: 0.04em;
+    }
+
+    /* 1975 Summary Modal */
+    #summary-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(20, 34, 48, 0.64);
+      pointer-events: auto;
+    }
+
+    .summary-folio {
+      background: var(--vellum);
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 0 18px 48px rgba(15, 28, 40, 0.45);
+      max-width: 660px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-grade-badge {
+      width: 62px;
+      height: 62px;
+      border: 3px solid var(--ink);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--teal-soft);
+      flex-shrink: 0;
+    }
+
+    .summary-grade-letter {
+      font-family: 'Spectral', serif;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .summary-grade-sub {
+      font-size: 9px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .summary-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .summary-findings {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .finding-row {
+      background: rgba(255, 255, 255, 0.65);
+      border-left: 4px solid var(--teal);
+      padding: 7px 10px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .summary-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive: Narrow Editor Pane (~820px) & Landscape Phone (844x390) */
+    @media (max-width: 960px) {
+      .right-column {
+        width: 268px;
+      }
+      .left-column {
+        max-width: 214px;
+      }
+      .brand-sub {
+        display: none;
+      }
+    }
+
+    @media (max-height: 520px), (max-width: 780px) {
+      #hud-root {
+        padding: 6px 8px;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+      .brand-plate {
+        padding: 4px 8px;
+      }
+      .timeline-plate {
+        padding: 3px 6px;
+        gap: 5px;
+      }
+      .year-readout {
+        font-size: 15px;
+        min-width: 44px;
+      }
+      .year-span {
+        display: none;
+      }
+      .btn {
+        font-size: 11px;
+        padding: 5px 8px;
+        min-height: 32px;
+      }
+      #btn-mobile-dossier {
+        display: inline-flex;
+        align-items: center;
+      }
+      .mid-area {
+        margin: 6px 0;
+      }
+      .left-column {
+        max-width: 196px;
+        gap: 5px;
+      }
+      .panel-card {
+        padding: 5px 7px;
+      }
+      .panel-heading {
+        margin-bottom: 4px;
+        padding-bottom: 2px;
+      }
+      .legend-list {
+        display: none;
+      }
+      #inspector-card {
+        display: none !important;
+      }
+      .right-column {
+        position: fixed;
+        top: 46px;
+        right: 8px;
+        bottom: 8px;
+        width: 286px;
+        max-height: none;
+        z-index: 20;
+      }
+      .right-column.mobile-collapsed {
+        display: none;
+      }
+      .bottom-bar {
+        justify-content: flex-end;
+      }
+      .milestone-banner {
+        max-width: 360px;
+        padding: 4px 10px;
+      }
+      .milestone-title {
+        font-size: 12px;
+      }
+      .milestone-text {
+        display: none;
+      }
+      #title-overlay {
+        padding: 10px;
+      }
+      .title-folio {
+        padding: 12px 16px;
+        max-width: 520px;
+      }
+      .folio-stamp {
+        margin-bottom: 4px;
+      }
+      .folio-title {
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+      .folio-desc {
+        font-size: 11px;
+        line-height: 1.35;
+        margin-bottom: 10px;
+      }
+      .folio-pillars {
+        display: none;
+      }
+      .btn-start-main {
+        font-size: 13px;
+        padding: 8px 14px;
+      }
+      .summary-metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Gameplay Drafting-Table HUD -->
+  <div id="hud-root" class="hidden">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="brand-plate hud-interactive">
+        <div>
+          <div class="brand-title">The Suburban Blueprint</div>
+          <div class="brand-sub">Metropolitan Planning Commission · 1945–1975</div>
+        </div>
+      </div>
+
+      <div class="timeline-plate hud-interactive">
+        <span class="year-span">YEAR</span>
+        <div id="hud-year" class="year-readout">1945</div>
+        <button id="btn-play-pause" class="btn btn-primary" type="button">Play</button>
+        <button id="btn-step" class="btn" type="button">+1 Yr</button>
+        <button id="btn-speed" class="btn" type="button">1x</button>
+        <button id="btn-mute" class="btn" type="button" aria-label="Toggle Sound">Sound: On</button>
+        <button id="btn-mobile-dossier" class="btn btn-accent" type="button">Policy</button>
+      </div>
+    </div>
+
+    <!-- Middle Map Workspace -->
+    <div class="mid-area">
+      <!-- Left Column: Map Overlays, Zoning Brush & Selected Parcel Inspector -->
+      <div class="left-column">
+        <div class="panel-card hud-interactive">
+          <div class="panel-heading">
+            <span>Map Overlay</span>
+            <span id="overlay-tag">ZONING</span>
+          </div>
+          <div class="overlay-grid">
+            <button class="btn overlay-btn btn-active" data-overlay="zoning" type="button">
+              <span class="swatch" style="background:#236477"></span>Zoning
+            </button>
+            <button class="btn overlay-btn" data-overlay="redlining" type="button">
+              <span class="swatch" style="background:#b42c2c"></span>Credit Map
+            </button>
+            <button class="btn overlay-btn" data-overlay="infrastructure" type="button">
+              <span class="swatch" style="background:#1d64ab"></span>Transit/Hwy
+            </button>
+            <button class="btn overlay-btn" data-overlay="wealth" type="button">
+              <span class="swatch" style="background:#4c8055"></span>Home Equity
+            </button>
+          </div>
+          <div id="overlay-legend" class="legend-list"></div>
+        </div>
+
+        <div class="panel-card hud-interactive">
+          <div class="panel-heading">
+            <span>District Tool</span>
+            <span id="tool-hint">Click Map</span>
+          </div>
+          <div class="tool-grid">
+            <button class="btn tool-btn btn-active" data-tool="inspect" type="button">Inspect</button>
+            <button class="btn tool-btn" data-tool="suburban" type="button">Residential</button>
+            <button class="btn tool-btn" data-tool="commercial" type="button">Commercial</button>
+            <button class="btn tool-btn" data-tool="downtown" type="button">Renewal</button>
+          </div>
+        </div>
+
+        <div id="inspector-card" class="panel-card hud-interactive hidden">
+          <div class="panel-heading">
+            <span>Parcel Dossier</span>
+            <span id="insp-grade" class="grade-pill grade-B">Grade B</span>
+          </div>
+          <div id="insp-name" class="inspector-name">Downtown Core</div>
+          <div id="insp-meta" class="inspector-meta">Urban Core · Transit Hub</div>
+          <div class="inspector-stats">
+            <div>Equity: <strong id="insp-equity">$12.0k</strong></div>
+            <div>Tax Base: <strong id="insp-tax">74/100</strong></div>
+            <div>Pop: <strong id="insp-pop">3,100</strong></div>
+            <div>Status: <strong id="insp-status">Stable</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Policy Levers, Metrics & Live Wealth-Trend Chart -->
+      <div id="right-dossier" class="right-column hud-interactive">
+        <div class="panel-card">
+          <div class="panel-heading">
+            <span>Policy Levers</span>
+            <button id="btn-reset-top" class="chart-tab" type="button">Reset</button>
+          </div>
+
+          <div class="policy-row">
+            <div class="policy-label">
+              <span>1. Housing-Credit Rules</span>
+              <span id="lbl-credit-status">Redlined</span>
+            </div>
+            <div class="toggle-pair">
+              <button id="pol-credit-equitable" class="btn toggle-btn" type="button">Equitable GI</button>
+              <button id="pol-credit-redlined" class="btn toggle-btn selected-warn" type="button">Redlined</button>
+            </div>
+          </div>
+
+          <div class="policy-row">
+            <div class="policy-label">
+              <span>2. GI Bill Tuition Access</span>
+              <span id="lbl-tuition-status">Restricted</span>
+            </div>
+            <div class="toggle-pair">
+              <button id="pol-tuition-broad" class="btn toggle-btn" type="button">Broad Access</button>
+              <button id="pol-tuition-restricted" class="btn toggle-btn selected-warn" type="button">Restricted</button>
+            </div>
+          </div>
+
+          <div class="policy-row">
+            <div class="policy-label">
+              <span>3. Infrastructure Priority</span>
+              <span id="lbl-infra-status">Highway</span>
+            </div>
+            <div class="toggle-pair">
+              <button id="pol-infra-transit" class="btn toggle-btn" type="button">Transit Line</button>
+              <button id="pol-infra-highway" class="btn toggle-btn selected-warn" type="button">Interstate Hwy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-heading">
+            <span>Metropolitan Metrics</span>
+            <span id="lbl-year-progress">0 / 30 Yrs</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-title">Home-Equity Gap</div>
+              <div id="kpi-gap" class="kpi-val">1.18x</div>
+              <div id="kpi-gap-sub" class="kpi-sub">$8.5k vs $7.2k</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-title">College Grad Rate</div>
+              <div id="kpi-grad" class="kpi-val">6.2%</div>
+              <div class="kpi-sub">GI Bill Mobility</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-title">Core Tax Vitality</div>
+              <div id="kpi-core" class="kpi-val">60/100</div>
+              <div class="kpi-sub">Downtown &amp; Ring</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-title">Suburban Sprawl</div>
+              <div id="kpi-sprawl" class="kpi-val">34/100</div>
+              <div class="kpi-sub">Outer Tract Share</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="chart-wrap">
+            <div class="chart-header">
+              <span id="chart-title">Home Equity ($k) · 1945–1975</span>
+              <div class="chart-tabs">
+                <button id="tab-equity" class="chart-tab active" type="button">Equity</button>
+                <button id="tab-vitality" class="chart-tab" type="button">Vitality</button>
+              </div>
+            </div>
+            <svg id="trend-svg" viewBox="0 0 280 112" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Historical Milestone Banner -->
+    <div class="bottom-bar">
+      <div id="milestone-banner" class="milestone-banner hud-interactive">
+        <div id="milestone-title" class="milestone-title">1945 — GI Bill Enacted</div>
+        <div id="milestone-text" class="milestone-text">
+          Returning WWII veterans seek federally backed mortgages and college tuition. Adjust policies on the right and press Play to simulate 30 years.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay (over live animated metro map) -->
+  <div id="title-overlay">
+    <div class="title-folio">
+      <div class="folio-stamp">Postwar Urban Policy Study · 1945–1975</div>
+      <h1 class="folio-title">The Suburban Blueprint</h1>
+      <p class="folio-desc">
+        Step into a 1950s metropolitan planning office. Compare how GI Bill mortgages, tuition access, redlining maps, and Interstate Highway vs. Public Transit investments reshape generational wealth and urban vitality over 30 years.
+      </p>
+      <div class="folio-pillars">
+        <div class="pillar-box">
+          <strong>Credit &amp; Redlining</strong>
+          Compare Equitable GI Bill loans against discriminatory HOLC Grade D maps.
+        </div>
+        <div class="pillar-box">
+          <strong>Transit vs. Highway</strong>
+          Weigh 1956 Interstate bisection against commuter rail &amp; core vitality.
+        </div>
+        <div class="pillar-box">
+          <strong>30-Year Outcomes</strong>
+          Track home-equity gaps, college graduation, and urban tax trends to 1975.
+        </div>
+      </div>
+      <div class="folio-actions">
+        <button id="btn-start-game" class="btn btn-primary btn-start-main" type="button">
+          Open Blueprint
+        </button>
+        <button id="btn-start-equitable" class="btn" type="button">
+          Preset: Equitable + Transit
+        </button>
+        <button id="btn-start-redlined" class="btn btn-accent" type="button">
+          Preset: Redlined + Highway
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1975 Policy Summary Modal -->
+  <div id="summary-overlay" class="hidden">
+    <div class="summary-folio">
+      <div class="summary-top">
+        <div>
+          <div class="folio-stamp">1975 Thirty-Year Metropolitan Audit</div>
+          <h2 id="sum-headline" class="folio-title" style="font-size: 26px; margin-bottom: 4px;">
+            Inclusive Metropolitan Prosperity
+          </h2>
+          <div id="sum-policy-recap" style="font-size: 11px; color: var(--ink-muted);"></div>
+        </div>
+        <div class="summary-grade-badge">
+          <div id="sum-grade" class="summary-grade-letter">A</div>
+          <div id="sum-score" class="summary-grade-sub">88 / 100</div>
+        </div>
+      </div>
+
+      <div class="summary-metrics">
+        <div class="kpi-box">
+          <div class="kpi-title">Equity Ratio</div>
+          <div id="sum-gap" class="kpi-val">1.22x</div>
+          <div id="sum-gap-detail" class="kpi-sub">$44k vs $36k</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-title">College Grad</div>
+          <div id="sum-grad" class="kpi-val">34.5%</div>
+          <div class="kpi-sub">Up from 6.2%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-title">Core Vitality</div>
+          <div id="sum-core" class="kpi-val">86/100</div>
+          <div class="kpi-sub">Municipal Tax Base</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-title">Suburban Sprawl</div>
+          <div id="sum-sprawl" class="kpi-val">46/100</div>
+          <div class="kpi-sub">Metro Footprint</div>
+        </div>
+      </div>
+
+      <div class="summary-findings">
+        <div id="sum-find-equity" class="finding-row"></div>
+        <div id="sum-find-infra" class="finding-row"></div>
+        <div id="sum-find-edu" class="finding-row"></div>
+        <div id="sum-find-history" class="finding-row" style="border-left-color: var(--ochre);"></div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="btn-retry-equitable" class="btn btn-primary" type="button">
+          Test Equitable + Transit
+        </button>
+        <button id="btn-retry-redlined" class="btn btn-accent" type="button">
+          Test Redlined + Highway
+        </button>
+        <button id="btn-retry-inspect" class="btn" type="button">
+          Inspect 1975 Map
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

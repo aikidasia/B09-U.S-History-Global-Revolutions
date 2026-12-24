@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Hearth &amp; Ward — 1900 Settlement House Sim</title>
+  <link rel="stylesheet" href="src/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Diegetic Turn-of-the-Century HUD & Overlays -->
+  <div id="ui-overlay" aria-live="polite">
+    <!-- Top Ledger Bar (shown during gameplay) -->
+    <header id="hud-top" class="hud-panel hidden">
+      <div class="ledger-group ledger-week">
+        <div class="week-title">
+          <span id="hud-week">Week 1 / 12</span>
+          <span id="hud-season" class="season-tag">Autumn 1900</span>
+        </div>
+        <div class="week-bar-track" title="Progress toward next week">
+          <div id="hud-week-bar" class="week-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="ledger-stats">
+        <div class="stat-pill" title="Settlement House Funds">
+          <span class="stat-label">Funds</span>
+          <span id="hud-funds" class="stat-val">$140</span>
+        </div>
+        <div class="stat-pill" title="Available Staff &amp; Volunteers">
+          <span class="stat-label">Staff</span>
+          <span id="hud-staff" class="stat-val">4 / 4</span>
+        </div>
+        <div class="stat-pill" title="Sanitation Supplies for Door-to-Door Relief">
+          <span class="stat-label">Supplies</span>
+          <span id="hud-supplies" class="stat-val">5</span>
+        </div>
+        <div class="stat-pill" title="Civic Influence &amp; Petitions to pass reforms or block nativist bills">
+          <span class="stat-label">Petitions</span>
+          <span id="hud-influence" class="stat-val">3</span>
+        </div>
+        <div class="stat-pill stat-health" title="Overall Neighborhood Health (reaches 0% = collapse)">
+          <span class="stat-label">Health</span>
+          <span id="hud-health" class="stat-val">82%</span>
+        </div>
+        <div class="stat-pill stat-score" title="Community Integration Score">
+          <span class="stat-label">Integration</span>
+          <span id="hud-score" class="stat-val">0</span>
+        </div>
+      </div>
+
+      <div class="ledger-controls">
+        <button id="btn-pause" class="ctrl-btn" title="Pause / Resume (Space)">Pause</button>
+        <button id="btn-speed" class="ctrl-btn" title="Toggle Speed (1x / 2x)">1x</button>
+        <button id="btn-mute" class="ctrl-btn" title="Mute / Unmute Audio (M)">Sound</button>
+        <button id="btn-help" class="ctrl-btn" title="How to Play">?</button>
+      </div>
+    </header>
+
+    <!-- Outbreak Alert Ribbon (visible only during active waterborne outbreaks) -->
+    <div id="outbreak-banner" class="hidden" role="alert">
+      <span class="alert-dot"></span>
+      <span id="outbreak-banner-text">Waterborne Outbreak! Convert a room into a Recovery Ward &amp; dispatch Sanitation!</span>
+    </div>
+
+    <!-- Main Gameplay Side Drawers -->
+    <div id="hud-columns" class="hidden">
+      <!-- Left: Hearth & Ward Settlement House Rooms -->
+      <aside id="panel-house" class="side-drawer">
+        <div class="drawer-header">
+          <div>
+            <h2>Settlement Rooms</h2>
+            <p class="drawer-sub">Hearth &amp; Ward House</p>
+          </div>
+          <button id="btn-toggle-house" class="collapse-btn" aria-label="Toggle Rooms Panel">▾</button>
+        </div>
+        <div id="house-body" class="drawer-body">
+          <div id="rooms-list" class="rooms-list"></div>
+          <div id="badges-strip" class="badges-strip">
+            <span class="badges-label">Service Badges:</span>
+            <div id="badges-icons" class="badges-icons"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right: Selected Tenement Ward & Funding Ledger -->
+      <aside id="panel-ward" class="side-drawer">
+        <div class="drawer-header">
+          <div>
+            <h2 id="ward-title">Mulberry Court</h2>
+            <p id="ward-subtitle" class="drawer-sub">Click any ward on map</p>
+          </div>
+          <button id="btn-toggle-ward" class="collapse-btn" aria-label="Toggle Ward Panel">▾</button>
+        </div>
+        <div id="ward-body" class="drawer-body">
+          <div class="panel-tabs">
+            <button id="tab-ward" class="tab-btn active">Ward Map</button>
+            <button id="tab-funding" class="tab-btn">Funding</button>
+          </div>
+
+          <!-- Ward Inspector View -->
+          <div id="view-ward">
+            <div id="ward-status-badge" class="ward-badge calm">Stable</div>
+            <div class="ward-meters">
+              <div class="meter-row">
+                <div class="meter-head"><span>Sanitation</span><span id="m-sanitation-val">55%</span></div>
+                <div class="meter-track"><div id="m-sanitation" class="meter-fill teal"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head"><span>Overcrowding</span><span id="m-crowd-val">62%</span></div>
+                <div class="meter-track"><div id="m-crowd" class="meter-fill amber"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head"><span>Outbreak Risk</span><span id="m-risk-val">35%</span></div>
+                <div class="meter-track"><div id="m-risk" class="meter-fill crimson"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head"><span>Integration</span><span id="m-integ-val">20%</span></div>
+                <div class="meter-track"><div id="m-integ" class="meter-fill gold"></div></div>
+              </div>
+            </div>
+            <div class="ward-actions">
+              <button id="act-sanitize" class="action-btn primary">
+                <span class="act-name">Door-to-Door Sanitation</span>
+                <span class="act-cost">1 Staff · 1 Supply</span>
+              </button>
+              <button id="act-housing" class="action-btn">
+                <span class="act-name">Tenement Relief &amp; Aid</span>
+                <span class="act-cost">1 Staff · $25</span>
+              </button>
+              <button id="act-triage" class="action-btn danger hidden">
+                <span class="act-name">Emergency Clean-Water Triage</span>
+                <span class="act-cost">2 Supplies · $20</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Funding & Supplies View -->
+          <div id="view-funding" class="hidden">
+            <div class="funding-list">
+              <button id="fund-supplies" class="action-btn">
+                <span class="act-name">Order Sanitation Supplies</span>
+                <span class="act-cost">$25 → +3 Supplies</span>
+              </button>
+              <button id="fund-penny" class="action-btn">
+                <span class="act-name">Grassroots Penny Drive</span>
+                <span id="fund-penny-cost" class="act-cost">+$35 · +3% Health</span>
+              </button>
+              <button id="fund-gala" class="action-btn">
+                <span class="act-name">Wealthy Patron Gala</span>
+                <span id="fund-gala-cost" class="act-cost">2 Petitions → +$95</span>
+              </button>
+              <button id="fund-grant" class="action-btn primary">
+                <span class="act-name">Municipal Reform Grant</span>
+                <span id="fund-grant-cost" class="act-cost">Req 5 Petitions → +$110 &amp; +2 Sup</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Toast / Dispatch Log -->
+    <div id="toast-bar" class="hidden"></div>
+
+    <!-- Title Screen Overlay (over live animated 1900 neighborhood) -->
+    <section id="screen-title" class="modal-backdrop title-backdrop">
+      <div class="parchment-card title-card">
+        <div class="title-header">
+          <img src="assets/sprites/director_portrait.png" alt="Director Margaret Hale" class="director-img">
+          <div class="title-copy">
+            <div class="era-eyebrow">Est. 1900 · Urban Settlement Simulation</div>
+            <h1>Hearth &amp; Ward</h1>
+            <p class="title-lead">
+              Lead <strong>Director Margaret Hale</strong> at Hearth &amp; Ward Settlement House.
+              Support newly arrived families, prevent waterborne tenement outbreaks, and rally petitions for municipal reform.
+            </p>
+          </div>
+        </div>
+
+        <div class="howto-steps">
+          <div class="step-card">
+            <div class="step-num">I</div>
+            <h3>Open Settlement Rooms</h3>
+            <p>Assign staff to English Classes, Nursery, Public Baths &amp; Trades. Convert rooms into Recovery Wards during outbreaks.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">II</div>
+            <h3>Sanitize &amp; Integrate Wards</h3>
+            <p>Click tenement blocks to dispatch door-to-door sanitation supplies, ease overcrowding, and curb waterborne crises.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">III</div>
+            <h3>Fund &amp; Counter Bills</h3>
+            <p>Balance Penny Drives, Patron Galas &amp; Municipal Grants. Spend Petitions to defeat nativist bills and pass reforms.</p>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-start" class="cta-btn">Begin 12-Week Term</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Civic Event / Nativist Bill Modal -->
+    <section id="modal-event" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="parchment-card event-card">
+        <div class="event-eyebrow" id="event-type">Municipal Council Docket</div>
+        <h2 id="event-title">Restrictive Nativist Bill</h2>
+        <p id="event-desc" class="event-desc"></p>
+        <div id="event-choices" class="event-choices"></div>
+      </div>
+    </section>
+
+    <!-- Help / Guide Modal -->
+    <section id="modal-help" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="parchment-card help-card">
+        <div class="modal-head-row">
+          <h2>Director's Ledger &amp; Guide</h2>
+          <button id="btn-close-help" class="ctrl-btn">Close</button>
+        </div>
+        <ul class="help-list">
+          <li><strong>Settlement House Rooms:</strong> Assign Staff to activate Night English Classes (+Integration &amp; Petitions), Childcare Nursery (+Funds &amp; Integration), Public Baths (+Health &amp; lowers outbreak risk), and Skilled Trades (+High Integration &amp; Funds).</li>
+          <li><strong>Waterborne Outbreaks:</strong> When a ward glows crimson, click <em>Convert to Recovery Ward</em> on a Settlement House room to halt neighborhood health loss, then click the ward to send <em>Door-to-Door Sanitation</em> or <em>Emergency Triage</em>.</li>
+          <li><strong>Funding &amp; Petitions:</strong> Open the <em>Funding</em> tab to buy Sanitation Supplies or host Penny Drives, Patron Galas, and Municipal Grants. Save Petitions to counter nativist bills and win Community-Service Badges!</li>
+          <li><strong>Victory:</strong> Guide the neighborhood through <strong>12 Weeks</strong> without letting Neighborhood Health hit 0% or Funds drop below -$50.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Victory / Game Over Modal -->
+    <section id="screen-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="parchment-card summary-card">
+        <div id="summary-eyebrow" class="era-eyebrow">Term Complete</div>
+        <h2 id="summary-title">A Thriving Neighborhood</h2>
+        <p id="summary-reason" class="title-lead"></p>
+
+        <div class="summary-grid">
+          <div class="sum-box">
+            <span class="sum-label">Weeks Survived</span>
+            <span id="sum-weeks" class="sum-val">12</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">Integration Score</span>
+            <span id="sum-score" class="sum-val">0</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">Neighborhood Health</span>
+            <span id="sum-health" class="sum-val">85%</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-label">Service Badges</span>
+            <span id="sum-badges" class="sum-val">3</span>
+          </div>
+        </div>
+
+        <div class="summary-actions">
+          <button id="btn-endless" class="action-btn primary hidden">Continue Endless</button>
+          <button id="btn-restart" class="cta-btn">Start New Term</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

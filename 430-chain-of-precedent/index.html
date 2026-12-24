@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Chain of Precedent — Civil Rights Legal Strategy (1938–1954)</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --mahogany-dark: #190e0a;
+      --mahogany: #2d1810;
+      --mahogany-light: #47271a;
+      --parchment: #f4ebd8;
+      --parchment-deep: #e6d6b5;
+      --ink: #1e1510;
+      --ink-muted: #544133;
+      --brass: #d4a64a;
+      --brass-bright: #f0cc74;
+      --brass-dark: #8c6622;
+      --crimson: #8f2424;
+      --crimson-bright: #b83232;
+      --navy: #1b2f4a;
+      --forest: #1c3a2b;
+      --font-serif: 'Spectral', Georgia, 'Times New Roman', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--mahogany-dark);
+      color: var(--parchment);
+      font-family: var(--font-serif);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic UI Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    #hud-bar.visible {
+      display: flex;
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(35, 19, 13, 0.94), rgba(22, 12, 8, 0.96));
+      border: 1.5px solid var(--brass-dark);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(240, 204, 116, 0.25);
+      border-radius: 6px;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-era {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--brass);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--parchment);
+      white-space: nowrap;
+    }
+
+    .unanimity-plate {
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 16px;
+    }
+
+    .unanimity-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .justice-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .justice-pip {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(212, 166, 74, 0.45);
+      background: rgba(15, 9, 6, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(244, 235, 216, 0.35);
+      transition: all 0.35s ease;
+    }
+
+    .justice-pip.committed {
+      background: radial-gradient(circle at 35% 35%, var(--brass-bright), var(--brass-dark));
+      border-color: var(--brass-bright);
+      color: var(--mahogany-dark);
+      box-shadow: 0 0 8px rgba(240, 204, 116, 0.7);
+      transform: scale(1.06);
+    }
+
+    .justice-pip.projected {
+      border-style: dashed;
+      border-color: rgba(240, 204, 116, 0.75);
+      color: var(--brass-bright);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(50, 28, 18, 0.95), rgba(28, 15, 10, 0.98));
+      border: 1.5px solid var(--brass-dark);
+      color: var(--parchment);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      min-height: 38px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, rgba(72, 41, 25, 0.98), rgba(40, 21, 13, 0.98));
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Bottom Guidance Strip */
+    #desk-hint {
+      display: none;
+      align-self: center;
+      pointer-events: none;
+      background: rgba(23, 13, 9, 0.9);
+      border: 1px solid rgba(212, 166, 74, 0.55);
+      border-radius: 20px;
+      padding: 6px 18px;
+      font-size: 14px;
+      color: var(--parchment);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      max-width: min(92vw, 760px);
+    }
+
+    #desk-hint.visible {
+      display: block;
+    }
+
+    #desk-hint strong {
+      color: var(--brass-bright);
+    }
+
+    /* Fullscreen Overlays (Title, Brief Modal, Ruling Modal, End Summary) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      background: rgba(14, 7, 5, 0.68);
+      backdrop-filter: blur(3px);
+      pointer-events: auto;
+    }
+
+    .overlay-backdrop.visible {
+      display: flex;
+    }
+
+    /* Title Screen Overlay (keeps live desk visible behind) */
+    #title-overlay {
+      background: radial-gradient(circle at 50% 42%, rgba(20, 11, 7, 0.42), rgba(12, 6, 4, 0.84));
+      backdrop-filter: none;
+    }
+
+    .title-plaque {
+      max-width: 660px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(36, 19, 13, 0.94), rgba(20, 11, 7, 0.97));
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      padding: 28px 34px;
+      text-align: center;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(240, 204, 116, 0.2);
+    }
+
+    .title-kicker {
+      font-size: 13px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 50px);
+      line-height: 1.08;
+      color: var(--parchment);
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+      letter-spacing: 0.02em;
+    }
+
+    .title-sub {
+      margin: 10px 0 18px;
+      font-size: clamp(15px, 2vw, 19px);
+      color: var(--brass-bright);
+      font-style: italic;
+    }
+
+    .title-divider {
+      height: 2px;
+      width: 160px;
+      margin: 0 auto 18px;
+      background: linear-gradient(90deg, transparent, var(--brass), transparent);
+    }
+
+    .title-desc {
+      margin: 0 auto 22px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e7dbc6;
+      max-width: 540px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .brass-btn {
+      background: linear-gradient(180deg, #e5bc66, #b88732);
+      color: #1b0f09;
+      border: 1.5px solid #f7dc94;
+      border-radius: 6px;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      padding: 12px 26px;
+      min-height: 46px;
+      cursor: pointer;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease, filter 0.15s ease;
+      letter-spacing: 0.03em;
+    }
+
+    .brass-btn:hover, .brass-btn:focus-visible {
+      filter: brightness(1.08);
+      outline: none;
+    }
+
+    .brass-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .brass-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .secondary-btn {
+      background: linear-gradient(180deg, rgba(56, 33, 22, 0.96), rgba(33, 18, 12, 0.98));
+      color: var(--parchment);
+      border: 1.5px solid var(--brass-dark);
+      border-radius: 6px;
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 11px 20px;
+      min-height: 46px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .secondary-btn:hover, .secondary-btn:focus-visible {
+      border-color: var(--brass-bright);
+      outline: none;
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Parchment Legal Brief Modal */
+    .brief-sheet {
+      width: min(860px, 96vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f7efe0, #eadbc0);
+      color: var(--ink);
+      border: 3px solid var(--brass-dark);
+      border-radius: 8px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.82), inset 0 0 0 2px rgba(140, 102, 34, 0.25);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brief-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 2px solid rgba(140, 102, 34, 0.45);
+      padding-bottom: 10px;
+    }
+
+    .brief-kicker {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    .brief-title {
+      margin: 2px 0 0;
+      font-size: clamp(20px, 2.8vw, 27px);
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .brief-hurdle {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      background: rgba(27, 47, 74, 0.1);
+      border: 1px solid rgba(27, 47, 74, 0.28);
+      border-radius: 4px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    .brief-context {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #2b1f17;
+    }
+
+    .warning-banner {
+      background: rgba(143, 36, 36, 0.12);
+      border-left: 4px solid var(--crimson);
+      border-radius: 4px;
+      padding: 9px 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #6b1515;
+      font-weight: 700;
+    }
+
+    .precedent-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .precedent-chip {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--brass-dark);
+      background: rgba(212, 166, 74, 0.22);
+      color: #4d350c;
+    }
+
+    .precedent-chip.missing {
+      border-style: dashed;
+      border-color: rgba(143, 36, 36, 0.55);
+      background: rgba(143, 36, 36, 0.08);
+      color: #7c2222;
+    }
+
+    .section-prompt {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .slot-counter {
+      color: var(--navy);
+      font-size: 14px;
+    }
+
+    .argument-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+    }
+
+    .argument-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 560px) {
+      .argument-grid,
+      .argument-grid.cols-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .arg-card {
+      text-align: left;
+      background: rgba(255, 252, 245, 0.78);
+      border: 2px solid rgba(110, 82, 46, 0.35);
+      border-radius: 7px;
+      padding: 11px 13px;
+      cursor: pointer;
+      font-family: var(--font-serif);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .arg-card:hover {
+      border-color: var(--brass-dark);
+      background: #fffcf5;
+    }
+
+    .arg-card.selected {
+      border-color: var(--navy);
+      background: linear-gradient(180deg, #fffdf7, #efe3c6);
+      box-shadow: 0 0 0 2px rgba(27, 47, 74, 0.22), 0 4px 12px rgba(27, 47, 74, 0.18);
+    }
+
+    .arg-card:active {
+      transform: scale(0.99);
+    }
+
+    .arg-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arg-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      color: var(--navy);
+      background: rgba(27, 47, 74, 0.1);
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+
+    .arg-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(84, 65, 51, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .arg-card.selected .arg-check {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    .arg-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .arg-desc {
+      font-size: 13.5px;
+      line-height: 1.38;
+      color: var(--ink-muted);
+    }
+
+    .brief-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1.5px solid rgba(140, 102, 34, 0.3);
+      flex-wrap: wrap;
+    }
+
+    .brief-footer .secondary-btn {
+      background: #e2d1b2;
+      color: var(--ink);
+      border-color: rgba(84, 65, 51, 0.45);
+    }
+
+    .brief-footer .secondary-btn:hover {
+      border-color: var(--ink);
+    }
+
+    /* Ruling & Summary Modal */
+    .ruling-sheet {
+      width: min(700px, 95vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f8f0e1, #e8d8b8);
+      color: var(--ink);
+      border: 3px solid var(--brass);
+      border-radius: 10px;
+      padding: 24px 28px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.84);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ruling-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 4px;
+    }
+
+    .ruling-badge.victory {
+      background: var(--forest);
+      color: var(--brass-bright);
+      border: 1px solid var(--brass);
+    }
+
+    .ruling-badge.fractured {
+      background: var(--crimson);
+      color: #fff3e6;
+      border: 1px solid #d47a7a;
+    }
+
+    .ruling-title {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .ruling-vote-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(30, 21, 16, 0.08);
+      border: 1px solid rgba(140, 102, 34, 0.35);
+      border-radius: 6px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .ruling-vote-count {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .ruling-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #291e16;
+    }
+
+    .ruling-list {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+      line-height: 1.42;
+      color: #36271d;
+    }
+
+    .ruling-list li strong {
+      color: var(--ink);
+    }
+
+    /* Compact Phone Landscape Adjustments (844x390 etc.) */
+    @media (max-height: 460px), (max-width: 860px) {
+      #ui-layer {
+        padding: 8px 10px;
+      }
+      .hud-plate {
+        padding: 5px 10px;
+        gap: 8px;
+      }
+      .hud-label {
+        font-size: 10px;
+      }
+      .hud-value {
+        font-size: 13.5px;
+      }
+      .justice-pip {
+        width: 15px;
+        height: 15px;
+        font-size: 9px;
+      }
+      .icon-btn {
+        font-size: 12px;
+        padding: 6px 10px;
+        min-height: 36px;
+      }
+      #desk-hint {
+        font-size: 12.5px;
+        padding: 4px 14px;
+      }
+      .title-plaque {
+        padding: 16px 22px;
+      }
+      .title-desc {
+        font-size: 13.5px;
+        margin-bottom: 14px;
+      }
+      .overlay-backdrop {
+        padding: 6px 10px;
+      }
+      .brief-sheet, .ruling-sheet {
+        padding: 10px 14px;
+        gap: 6px;
+        max-height: 96dvh;
+      }
+      .brief-header {
+        padding-bottom: 5px;
+      }
+      .brief-kicker {
+        font-size: 10px;
+      }
+      .brief-title {
+        font-size: 17px;
+      }
+      .brief-hurdle {
+        font-size: 11px;
+        padding: 2px 8px;
+      }
+      .brief-context {
+        font-size: 12px;
+        line-height: 1.28;
+      }
+      .warning-banner {
+        padding: 5px 9px;
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      .section-prompt {
+        font-size: 12px;
+      }
+      .slot-counter {
+        font-size: 12px;
+      }
+      .argument-grid,
+      .argument-grid.cols-2 {
+        gap: 6px;
+      }
+      .arg-card {
+        padding: 6px 9px;
+        gap: 2px;
+      }
+      .arg-tag {
+        font-size: 9.5px;
+        padding: 1px 5px;
+      }
+      .arg-check {
+        width: 16px;
+        height: 16px;
+        font-size: 10px;
+      }
+      .arg-title {
+        font-size: 13px;
+        line-height: 1.15;
+      }
+      .arg-desc {
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .brief-footer {
+        padding-top: 5px;
+      }
+      .brief-footer .brass-btn,
+      .brief-footer .secondary-btn {
+        font-size: 13px;
+        padding: 6px 14px;
+        min-height: 34px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Persistent Top HUD -->
+    <header id="hud-bar" aria-label="Appellate Strategy HUD">
+      <div class="hud-plate" style="margin-left: 44px;">
+        <div class="hud-era">
+          <span class="hud-label">Appellate Strategy</span>
+          <span class="hud-value" id="hud-precedents">0 / 3 Precedents</span>
+        </div>
+      </div>
+
+      <div class="hud-plate unanimity-plate" aria-label="Supreme Court Unanimity">
+        <div class="unanimity-header">
+          <span class="hud-label">Supreme Court Support</span>
+          <span class="hud-value" id="hud-justices" style="font-size: 13.5px; color: var(--brass-bright);">4 / 9 Projected</span>
+        </div>
+        <div class="justice-row" id="justice-pips"></div>
+      </div>
+
+      <div class="hud-plate hud-actions">
+        <div class="hud-era" style="margin-right: 4px;">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Toggle Audio">Sound: On</button>
+        <button class="icon-btn" id="btn-restart-hud" type="button" aria-label="Reset Campaign">Reset</button>
+      </div>
+    </header>
+
+    <!-- Bottom Guidance Hint -->
+    <div id="desk-hint">
+      Select a legal volume on the desk to prepare your brief. Recommended order: <strong>Gaines (1938) → Sweatt (1950) → McLaurin (1950) → Brown (1954)</strong>.
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop visible" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+    <div class="title-plaque">
+      <div class="title-kicker">NAACP Legal Defense Fund • 1938–1954</div>
+      <h1 id="title-heading" class="title-main">Chain of Precedent</h1>
+      <div class="title-sub">From Plessy v. Ferguson to Brown v. Board of Education</div>
+      <div class="title-divider"></div>
+      <p class="title-desc">
+        Work alongside Thurgood Marshall’s appellate team to dismantle “separate but equal” step by step.
+        Build graduate-school precedents first—or jump straight to K-12 and risk fracturing Supreme Court unanimity.
+      </p>
+      <div class="btn-row">
+        <button id="btn-start" class="brass-btn" type="button">Begin Research</button>
+        <button id="btn-continue" class="secondary-btn" type="button" style="display:none;">Continue Campaign</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parchment Case Brief Modal -->
+  <div id="brief-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="brief-case-title">
+    <div class="brief-sheet">
+      <div class="brief-header">
+        <div>
+          <div class="brief-kicker" id="brief-kicker">Step I • 1938</div>
+          <h2 class="brief-title" id="brief-case-title">Case Title</h2>
+        </div>
+        <div class="brief-hurdle" id="brief-hurdle">Court Hurdle</div>
+      </div>
+
+      <p class="brief-context" id="brief-context"></p>
+      <div id="brief-warning" class="warning-banner" style="display:none;"></div>
+      <div id="brief-precedents" class="precedent-chips" style="display:none;"></div>
+
+      <div class="section-prompt" id="brief-prompt-row">
+        <span id="brief-instruction">Select the strongest legal arguments &amp; evidence for your brief:</span>
+        <span class="slot-counter" id="brief-slot-counter">0 / 2 Selected</span>
+      </div>
+
+      <div class="argument-grid" id="argument-grid"></div>
+
+      <div class="brief-footer">
+        <button id="btn-close-brief" class="secondary-btn" type="button">Return to Desk</button>
+        <button id="btn-argue" class="brass-btn" type="button" disabled>Present Oral Argument</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ruling & Historical Summary Modal -->
+  <div id="ruling-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="ruling-heading">
+    <div class="ruling-sheet">
+      <div id="ruling-badge" class="ruling-badge victory">Supreme Court Ruling</div>
+      <h2 id="ruling-heading" class="ruling-title">Ruling Headline</h2>
+      <div id="ruling-vote-bar" class="ruling-vote-bar">
+        <span class="ruling-vote-count" id="ruling-vote-text">9–0 Unanimous</span>
+        <div class="justice-row" id="ruling-pips"></div>
+      </div>
+      <p id="ruling-body" class="ruling-body"></p>
+      <ul id="ruling-list" class="ruling-list"></ul>
+      <div class="btn-row" id="ruling-actions" style="justify-content: flex-end; margin-top: 4px;"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

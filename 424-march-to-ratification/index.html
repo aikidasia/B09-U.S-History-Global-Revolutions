@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>March to Ratification (1913–1920)</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --plum-deep: #34164a;
+      --plum-mid: #532675;
+      --plum-light: #76449e;
+      --gold-rich: #c8942d;
+      --gold-bright: #e9be5b;
+      --gold-pale: #f8e9c1;
+      --cream-bg: #faf2df;
+      --cream-card: rgba(251, 244, 226, 0.95);
+      --ink-dark: #2a1829;
+      --ink-muted: #5f4858;
+      --crimson: #a82834;
+      --crimson-bg: #fde9eb;
+      --amber: #b86814;
+      --shadow-card: 0 6px 20px rgba(36, 15, 50, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e9dcc0;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink-dark);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR */
+    #top-hud {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(52, 22, 74, 0.95) 0%, rgba(39, 15, 57, 0.96) 100%);
+      border: 2px solid var(--gold-rich);
+      border-radius: 10px;
+      padding: 7px 14px;
+      color: var(--cream-bg);
+      box-shadow: var(--shadow-card);
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .date-badge {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      padding-right: 10px;
+      border-right: 1px solid rgba(233, 190, 91, 0.35);
+    }
+
+    .date-main {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.3px;
+    }
+
+    .date-sub {
+      font-size: 12px;
+      color: #e4d4f0;
+    }
+
+    .progress-block {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 170px;
+    }
+
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 700;
+      gap: 8px;
+    }
+
+    .progress-value {
+      color: var(--gold-bright);
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(233, 190, 91, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-rich), var(--gold-bright));
+      transition: width 0.3s ease;
+    }
+
+    .progress-fill.ratify {
+      background: linear-gradient(90deg, #b676ef, var(--gold-bright));
+    }
+
+    .resource-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .res-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(233, 190, 91, 0.45);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fffaf0;
+      white-space: nowrap;
+    }
+
+    .res-pill .res-label {
+      font-weight: 400;
+      font-size: 12px;
+      color: #dfd0eb;
+    }
+
+    .hud-icon-btn {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(233, 190, 91, 0.55);
+      color: var(--gold-pale);
+      border-radius: 6px;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .hud-icon-btn:hover {
+      background: rgba(233, 190, 91, 0.25);
+    }
+
+    .hud-icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* EVENT DISPATCH BANNER */
+    #event-banner-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 6px;
+      pointer-events: none;
+    }
+
+    #event-banner {
+      background: linear-gradient(90deg, rgba(250, 242, 223, 0.96), rgba(246, 232, 199, 0.96));
+      border: 1.5px solid var(--gold-rich);
+      border-left: 5px solid var(--plum-mid);
+      color: var(--ink-dark);
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 3px 12px rgba(42, 24, 41, 0.2);
+      max-width: min(760px, 92vw);
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+
+    #event-banner.warn {
+      border-left-color: var(--crimson);
+      background: linear-gradient(90deg, #fff4f4, #fde8e8);
+    }
+
+    #event-banner.celebrate {
+      border-left-color: var(--gold-rich);
+      background: linear-gradient(90deg, #fff8e1, #f7e4b4);
+    }
+
+    /* MIDDLE LAYER: State Dossier on right */
+    #middle-layer {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      pointer-events: none;
+      min-height: 0;
+      padding: 6px 0;
+    }
+
+    #state-dossier {
+      pointer-events: auto;
+      width: 280px;
+      max-width: calc(100vw - 24px);
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--cream-card);
+      border: 2px solid var(--plum-mid);
+      border-top: 5px solid var(--gold-rich);
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dossier-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1px solid rgba(83, 38, 117, 0.2);
+      padding-bottom: 6px;
+    }
+
+    .dossier-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--plum-deep);
+      line-height: 1.15;
+    }
+
+    .dossier-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .dossier-close {
+      background: transparent;
+      border: 1px solid rgba(83, 38, 117, 0.3);
+      color: var(--plum-deep);
+      border-radius: 5px;
+      min-width: 30px;
+      min-height: 30px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .status-chip {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid transparent;
+    }
+
+    .status-chip.ratified {
+      background: var(--plum-mid);
+      color: var(--gold-bright);
+      border-color: var(--gold-rich);
+    }
+
+    .status-chip.grassroots {
+      background: #efe3fa;
+      color: var(--plum-deep);
+      border-color: var(--plum-light);
+    }
+
+    .status-chip.uncommitted {
+      background: #f1e6ce;
+      color: #5b4426;
+      border-color: #c9b283;
+    }
+
+    .status-chip.contested {
+      background: var(--crimson-bg);
+      color: var(--crimson);
+      border-color: var(--crimson);
+    }
+
+    .tally-box {
+      background: rgba(83, 38, 117, 0.06);
+      border: 1px solid rgba(83, 38, 117, 0.2);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .tally-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .tally-bar {
+      height: 10px;
+      background: #e4d8c3;
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tally-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--plum-light), var(--plum-mid));
+      transition: width 0.25s ease;
+    }
+
+    .tally-fill.ready {
+      background: linear-gradient(90deg, var(--gold-rich), var(--gold-bright));
+    }
+
+    .tally-threshold {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 75%;
+      width: 2px;
+      background: var(--gold-rich);
+    }
+
+    .alert-note {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 6px;
+      line-height: 1.25;
+    }
+
+    .alert-note.opposition {
+      background: var(--crimson-bg);
+      color: var(--crimson);
+      border: 1px solid rgba(168, 40, 52, 0.35);
+    }
+
+    .alert-note.rail {
+      background: #fff3de;
+      color: var(--amber);
+      border: 1px solid rgba(184, 104, 20, 0.4);
+    }
+
+    .dossier-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .action-btn {
+      pointer-events: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 8px 10px;
+      min-height: 40px;
+      border-radius: 7px;
+      border: 1.5px solid var(--plum-mid);
+      background: linear-gradient(180deg, #fffdf7 0%, #f4e8cd 100%);
+      color: var(--ink-dark);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fffaf0 0%, #f8e1a8 100%);
+      border-color: var(--gold-rich);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(180deg, var(--plum-mid) 0%, var(--plum-deep) 100%);
+      color: var(--gold-pale);
+      border-color: var(--gold-rich);
+    }
+
+    .action-btn.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--plum-light) 0%, var(--plum-mid) 100%);
+    }
+
+    .btn-cost {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(52, 22, 74, 0.12);
+      color: var(--plum-deep);
+      white-space: nowrap;
+    }
+
+    .action-btn.primary .btn-cost {
+      background: rgba(233, 190, 91, 0.22);
+      color: var(--gold-bright);
+    }
+
+    /* BOTTOM NATIONAL ACTION BAR */
+    #bottom-hud {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(52, 22, 74, 0.94) 0%, rgba(36, 13, 53, 0.97) 100%);
+      border: 2px solid var(--gold-rich);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow-card);
+      flex-wrap: wrap;
+    }
+
+    .national-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nat-btn {
+      pointer-events: auto;
+      padding: 8px 13px;
+      min-height: 42px;
+      border-radius: 7px;
+      border: 1.5px solid var(--gold-rich);
+      background: rgba(250, 242, 223, 0.12);
+      color: var(--cream-bg);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .nat-btn:hover:not(:disabled) {
+      background: rgba(233, 190, 91, 0.26);
+    }
+
+    .nat-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .nat-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .nat-btn.advance {
+      background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold-rich) 100%);
+      color: var(--plum-deep);
+      border-color: #fff2cc;
+      padding: 8px 18px;
+      font-size: 15px;
+    }
+
+    .nat-btn.advance:hover:not(:disabled) {
+      background: linear-gradient(180deg, #f4cf73 0%, #d8a138 100%);
+    }
+
+    .legend-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #e6d7f2;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    /* TITLE & END MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(42, 18, 60, 0.45) 0%, rgba(28, 10, 42, 0.72) 100%);
+      pointer-events: auto;
+    }
+
+    .sash-card {
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fcf6e6 0%, #f3e5c3 100%);
+      border: 3px solid var(--gold-rich);
+      box-shadow: 0 0 0 4px var(--plum-mid), 0 18px 46px rgba(24, 9, 36, 0.55);
+      border-radius: 12px;
+      padding: 22px 26px;
+      text-align: center;
+      color: var(--ink-dark);
+      position: relative;
+    }
+
+    .sash-ribbon-bar {
+      height: 8px;
+      width: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--plum-mid) 0%, var(--plum-mid) 33%, #ffffff 33%, #ffffff 66%, var(--gold-rich) 66%, var(--gold-rich) 100%);
+      border: 1px solid rgba(52, 22, 74, 0.25);
+      margin-bottom: 14px;
+    }
+
+    .emblem-img {
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+      margin: 0 auto 6px;
+      display: block;
+      filter: drop-shadow(0 4px 8px rgba(42, 24, 41, 0.28));
+    }
+
+    .title-heading {
+      font-size: clamp(26px, 4.2vw, 38px);
+      font-weight: 700;
+      color: var(--plum-deep);
+      line-height: 1.1;
+      letter-spacing: 0.4px;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold-rich);
+      margin: 4px 0 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.42;
+      color: var(--ink-dark);
+      margin-bottom: 14px;
+    }
+
+    .brief-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .brief-item {
+      background: rgba(83, 38, 117, 0.07);
+      border: 1px solid rgba(83, 38, 117, 0.22);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .brief-item strong {
+      display: block;
+      color: var(--plum-deep);
+      margin-bottom: 2px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 210px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 8px;
+      border: 2px solid var(--gold-bright);
+      background: linear-gradient(180deg, var(--plum-light) 0%, var(--plum-deep) 100%);
+      color: var(--gold-pale);
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(52, 22, 74, 0.35);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .cta-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .cta-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .cta-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 14px 0 18px;
+    }
+
+    .stat-card {
+      background: rgba(83, 38, 117, 0.08);
+      border: 1px solid rgba(83, 38, 117, 0.25);
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-width: 115px;
+    }
+
+    .stat-num {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--plum-deep);
+    }
+
+    .stat-lbl {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* Responsive adjustments for editor pane (~820px) & landscape phone (844x390) */
+    @media (max-width: 900px) {
+      #top-hud {
+        padding: 5px 10px;
+        gap: 6px;
+      }
+      .date-main { font-size: 15px; }
+      .progress-block { min-width: 135px; }
+      .res-pill { padding: 3px 7px; font-size: 13px; }
+      #state-dossier { width: 248px; padding: 9px 11px; }
+      .dossier-title { font-size: 17px; }
+      .legend-strip { display: none; }
+    }
+
+    @media (max-height: 460px) {
+      #ui-overlay {
+        padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      #top-hud {
+        padding: 3px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .hud-group {
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .date-badge {
+        padding-right: 6px;
+      }
+      .date-main { font-size: 13px; }
+      .date-sub { font-size: 10px; }
+      .progress-block { min-width: 96px; gap: 2px; }
+      .progress-label-row { font-size: 11px; }
+      .progress-track { height: 6px; }
+      .resource-strip { gap: 4px; flex-wrap: nowrap; }
+      .res-pill { padding: 2px 5px; font-size: 12px; gap: 3px; }
+      .res-pill .res-label { font-size: 10px; }
+      .hud-icon-btn { min-width: 30px; min-height: 28px; padding: 2px 6px; font-size: 11px; }
+      #event-banner-wrap { margin-top: 3px; }
+      #event-banner {
+        font-size: 11px;
+        padding: 2px 10px;
+      }
+      #middle-layer {
+        padding: 3px 0;
+      }
+      #state-dossier {
+        width: 236px;
+        padding: 6px 9px;
+        gap: 4px;
+        border-top-width: 3px;
+      }
+      .dossier-header { padding-bottom: 3px; }
+      .dossier-title { font-size: 15px; }
+      .dossier-meta { display: none; }
+      .dossier-close { min-width: 26px; min-height: 26px; font-size: 14px; }
+      .status-chip { font-size: 10px; padding: 1px 6px; }
+      .tally-box { padding: 4px 6px; }
+      .tally-row { font-size: 11px; margin-bottom: 2px; }
+      .tally-bar { height: 7px; }
+      .alert-note { font-size: 10px; padding: 3px 6px; }
+      .dossier-actions { gap: 4px; }
+      .action-btn {
+        min-height: 30px;
+        padding: 4px 7px;
+        font-size: 12px;
+      }
+      .btn-cost { font-size: 10px; padding: 1px 4px; }
+      #bottom-hud {
+        padding: 4px 8px;
+      }
+      .nat-btn {
+        min-height: 34px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .nat-btn.advance {
+        padding: 4px 12px;
+        font-size: 13px;
+      }
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .sash-card {
+        width: min(640px, 95vw);
+        padding: 10px 16px;
+        overflow: visible;
+      }
+      .sash-ribbon-bar {
+        height: 5px;
+        margin-bottom: 6px;
+      }
+      .emblem-img {
+        width: 44px;
+        height: 44px;
+        margin-bottom: 2px;
+      }
+      .title-heading {
+        font-size: 24px;
+      }
+      .title-sub {
+        font-size: 12px;
+        margin: 2px 0 6px;
+      }
+      .title-desc {
+        font-size: 12px;
+        line-height: 1.3;
+        margin-bottom: 8px;
+      }
+      .brief-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .brief-item {
+        padding: 5px 7px;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .cta-btn {
+        min-height: 38px;
+        padding: 7px 22px;
+        font-size: 15px;
+      }
+      .stats-row {
+        margin: 8px 0 10px;
+        gap: 8px;
+      }
+      .stat-card {
+        padding: 5px 10px;
+      }
+      .stat-num { font-size: 17px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-overlay">
+    <!-- TOP CAMPAIGN HUD -->
+    <header id="top-hud" class="hidden" aria-label="Campaign Status">
+      <div class="hud-group">
+        <div class="date-badge">
+          <span class="date-main" id="hud-date">Spring 1913</span>
+          <span class="date-sub" id="hud-turn">Turn 1 / 22 • Phase I</span>
+        </div>
+
+        <div class="progress-block" id="federal-block">
+          <div class="progress-label-row">
+            <span>Congress</span>
+            <span class="progress-value" id="hud-federal-val">25%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="hud-federal-bar" style="width: 25%"></div>
+          </div>
+        </div>
+
+        <div class="progress-block" id="ratify-block">
+          <div class="progress-label-row">
+            <span>Ratified</span>
+            <span class="progress-value" id="hud-ratified-val">0 / 36</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ratify" id="hud-ratified-bar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="resource-strip">
+          <span class="res-pill" title="Campaign Funds"><span class="res-label">Funds</span> <span id="hud-funds">$80</span></span>
+          <span class="res-pill" title="Speakers available this turn"><span class="res-label">Speakers</span> <span id="hud-speakers">3</span></span>
+          <span class="res-pill" title="Flyer print batches this turn"><span class="res-label">Flyers</span> <span id="hud-flyers">3</span></span>
+          <span class="res-pill" title="Lobbying Coalitions this turn"><span class="res-label">Coalitions</span> <span id="hud-coalitions">2</span></span>
+        </div>
+        <button class="hud-icon-btn" id="btn-reset-view" title="Reset Map View (R)">Fit Map</button>
+        <button class="hud-icon-btn" id="btn-mute" title="Toggle Sound (M)">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- EVENT DISPATCH TICKER -->
+    <div id="event-banner-wrap" class="hidden">
+      <div id="event-banner">Select any state on the map to allocate speakers, flyers, or lobbying coalitions.</div>
+    </div>
+
+    <!-- MIDDLE LAYER: STATE LEGISLATIVE DOSSIER -->
+    <div id="middle-layer">
+      <aside id="state-dossier" class="hidden" aria-label="Selected State Dossier">
+        <div class="dossier-header">
+          <div>
+            <div class="dossier-title" id="dossier-name">Tennessee</div>
+            <div class="dossier-meta" id="dossier-region">South • Pivotal State</div>
+          </div>
+          <button class="dossier-close" id="btn-close-dossier" aria-label="Close State Dossier">×</button>
+        </div>
+
+        <div>
+          <span class="status-chip uncommitted" id="dossier-status">Uncommitted</span>
+        </div>
+
+        <div class="tally-box">
+          <div class="tally-row">
+            <span>Legislative Support</span>
+            <span id="dossier-support-val">50% / 75%</span>
+          </div>
+          <div class="tally-bar">
+            <div class="tally-fill" id="dossier-support-bar" style="width: 50%"></div>
+            <div class="tally-threshold" title="75% Ratification Threshold"></div>
+          </div>
+        </div>
+
+        <div class="alert-note opposition hidden" id="dossier-opp-note">
+          Opposition counter-campaign active! Reduces Speaker &amp; Flyer impact until cleared by a Coalition.
+        </div>
+        <div class="alert-note rail hidden" id="dossier-rail-note">
+          Regional railway delay! Speaker &amp; Coalition travel costs +$10 this season.
+        </div>
+
+        <div class="dossier-actions">
+          <button class="action-btn" id="btn-act-speaker">
+            <span>Send Speaker <small style="font-weight:400">(+22%)</small></span>
+            <span class="btn-cost" id="cost-speaker">$15 • 1 Spk</span>
+          </button>
+          <button class="action-btn" id="btn-act-flyer">
+            <span>Print Flyers <small style="font-weight:400">(+14%)</small></span>
+            <span class="btn-cost" id="cost-flyer">$10 • 1 Fly</span>
+          </button>
+          <button class="action-btn primary" id="btn-act-coalition">
+            <span id="lbl-act-coalition">Lobby Coalition <small style="font-weight:400">(+26%)</small></span>
+            <span class="btn-cost" id="cost-coalition">$25 • 1 Coa</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM NATIONAL ACTION BAR -->
+    <footer id="bottom-hud" class="hidden" aria-label="National Campaign Actions">
+      <div class="national-actions">
+        <button class="nat-btn" id="btn-fundraise" title="Host ticketed parlor rallies across supportive states">
+          Parlor Fundraiser <span id="fundraise-gain">+$35</span>
+        </button>
+        <button class="nat-btn" id="btn-national-push" title="Organize a national suffrage parade or press blitz">
+          <span id="lbl-national-push">Lobby Congress (+20%)</span>
+          <span id="cost-national-push" style="font-size:12px;opacity:0.9">$20 • 1 Coa</span>
+        </button>
+      </div>
+
+      <div class="legend-strip">
+        <span class="legend-item"><span class="legend-dot" style="background:#5c2c84"></span>Ratified</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#b993d6"></span>Grassroots</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#e6d3ad"></span>Uncommitted</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#c4515c"></span>Contested</span>
+      </div>
+
+      <button class="nat-btn advance" id="btn-advance-turn">
+        Advance Season →
+      </button>
+    </footer>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="sash-card">
+      <div class="sash-ribbon-bar"></div>
+      <img class="emblem-img" src="assets/sprites/capitol_emblem.png" alt="Capitol Emblem">
+      <h1 class="title-heading">March to Ratification</h1>
+      <div class="title-sub">1913 – August 1920 • The 19th Amendment</div>
+      <p class="title-desc">
+        Direct the national suffrage campaign across 48 states. Build grassroots wins and congressional pressure, then win 36 state legislatures before August 1920—countering well-funded opposition and regional railway delays.
+      </p>
+      <div class="brief-grid">
+        <div class="brief-item">
+          <strong>1. Pass Congress</strong>
+          Lobby Washington &amp; grow state support to reach 100% Federal Pressure.
+        </div>
+        <div class="brief-item">
+          <strong>2. Pin 36 Ribbons</strong>
+          Reach 75% support in 36 states to ratify the 19th Amendment.
+        </div>
+        <div class="brief-item">
+          <strong>3. Fund &amp; Counter</strong>
+          Host parlor fundraisers, clear opposition with coalitions, and bypass rail delays with local flyers.
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-start-game" disabled>Loading Map...</button>
+    </div>
+  </div>
+
+  <!-- VICTORY / DEFEAT MODAL -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="sash-card">
+      <div class="sash-ribbon-bar"></div>
+      <img class="emblem-img" id="end-emblem" src="assets/sprites/suffrage_ribbon.png" alt="Campaign Result">
+      <h2 class="title-heading" id="end-title">19th Amendment Ratified!</h2>
+      <div class="title-sub" id="end-subtitle">The Perfect 36 • Women Win the Vote</div>
+      <p class="title-desc" id="end-message">
+        Victory! Your coalition secured the decisive 36th state ratification.
+      </p>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num" id="end-stat-ratified">36 / 36</div>
+          <div class="stat-lbl">States Ratified</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="end-stat-date">Aug 1920</div>
+          <div class="stat-lbl">Final Date</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="end-stat-score">0</div>
+          <div class="stat-lbl">Campaign Score</div>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-replay">Play New Campaign</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

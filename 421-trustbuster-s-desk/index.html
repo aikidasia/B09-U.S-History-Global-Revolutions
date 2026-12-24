@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Trustbuster's Desk — Gilded Age Muckraker Audit</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f2e4c6;
+      --parchment-dark: #dfd0ac;
+      --ink: #241911;
+      --ink-muted: #5a4635;
+      --crimson: #a82420;
+      --crimson-bright: #cf2f29;
+      --brass: #c99b44;
+      --brass-dark: #7a581c;
+      --walnut: #2b1b12;
+      --walnut-panel: rgba(29, 19, 13, 0.92);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #170f0a;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Newsroom HUD Bar */
+    #hud-top {
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left));
+      background: linear-gradient(180deg, rgba(20, 12, 7, 0.92) 0%, rgba(20, 12, 7, 0.65) 75%, rgba(20, 12, 7, 0) 100%);
+      color: var(--parchment);
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-plate {
+      background: linear-gradient(180deg, #352318 0%, #23160f 100%);
+      border: 1.5px solid var(--brass-dark);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(235, 198, 118, 0.22);
+      border-radius: 5px;
+      padding: 6px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .case-badge-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .case-badge-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--parchment);
+      line-height: 1.15;
+    }
+
+    /* Brass Market-Share Meter */
+    .brass-meter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brass-dial-svg {
+      width: 58px;
+      height: 34px;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    .meter-readout {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .meter-pct {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: #f6d58b;
+    }
+
+    .meter-pct.monopoly {
+      color: #ff6b5c;
+    }
+
+    .meter-sub {
+      font-size: 11px;
+      color: #cbb896;
+      letter-spacing: 0.04em;
+    }
+
+    /* Credibility Seals */
+    .cred-seals {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .seal-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e04a3e, #8f1b17 70%, #520d0a 100%);
+      border: 1.5px solid #e2b862;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #fce8ba;
+      font-weight: 700;
+      transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .seal-dot.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.82);
+    }
+
+    .hud-score {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      color: #f3d28a;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #3c281b 0%, #24170f 100%);
+      border: 1.5px solid var(--brass-dark);
+      color: var(--parchment);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      padding: 7px 11px;
+      min-height: 36px;
+      min-width: 36px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--brass);
+      background: #4a3121;
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Right Desk Inspector & Price Audit Panel */
+    #desk-panel {
+      pointer-events: auto;
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      right: calc(14px + var(--safe-right));
+      bottom: calc(14px + var(--safe-bottom));
+      width: 326px;
+      max-width: 36vw;
+      background: linear-gradient(180deg, #f3e6ca 0%, #e4d2ad 100%);
+      border: 2px solid #6b4b28;
+      box-shadow: -6px 8px 24px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(107, 75, 40, 0.18);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: var(--ink);
+    }
+
+    .panel-tabs {
+      display: flex;
+      background: #2b1c12;
+      border-bottom: 2px solid var(--brass-dark);
+      flex-shrink: 0;
+    }
+
+    .panel-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #c9b592;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      padding: 9px 6px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .panel-tab.active {
+      color: #fce7ba;
+      background: #3d281a;
+      border-bottom-color: var(--brass);
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dossier-header {
+      border-bottom: 1.5px dashed #8a6c48;
+      padding-bottom: 7px;
+    }
+
+    .dossier-tag {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #362418;
+      color: #f3d28a;
+      margin-bottom: 4px;
+    }
+
+    .dossier-tag.linked {
+      background: var(--crimson);
+      color: #fff3e6;
+    }
+
+    .dossier-tag.decoy {
+      background: #3a5d48;
+      color: #e8f5ec;
+    }
+
+    .dossier-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .dossier-role {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      font-style: italic;
+    }
+
+    .dossier-note {
+      background: rgba(255, 249, 236, 0.72);
+      border-left: 3px solid var(--crimson);
+      padding: 8px 10px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #2c1e14;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .dossier-clue {
+      font-size: 12.5px;
+      color: #4f3a29;
+      background: rgba(122, 88, 28, 0.12);
+      padding: 7px 9px;
+      border-radius: 4px;
+      line-height: 1.35;
+    }
+
+    .checklist-box {
+      background: rgba(36, 25, 17, 0.08);
+      border: 1px solid rgba(107, 75, 40, 0.35);
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .checklist-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #5b4027;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      gap: 6px;
+    }
+
+    .check-status {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(90, 70, 53, 0.18);
+      color: #4a3525;
+    }
+
+    .check-status.done {
+      background: #2c643c;
+      color: #f0f9f2;
+    }
+
+    /* Price Comparison Audit Widget */
+    .price-card {
+      background: rgba(255, 250, 239, 0.8);
+      border: 1.5px solid #8a6c48;
+      border-radius: 5px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .price-good-name {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .price-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .price-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .price-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .price-bar-track {
+      height: 12px;
+      background: #d8c6a2;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid #9f835b;
+    }
+
+    .price-bar-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .price-bar-fill.comp {
+      background: linear-gradient(90deg, #3c734f, #529468);
+    }
+
+    .price-bar-fill.mono {
+      background: linear-gradient(90deg, #961e1a, #cf352f);
+    }
+
+    .audit-question {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .audit-options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .audit-opt-btn {
+      text-align: left;
+      background: #f8eed8;
+      border: 1.5px solid #8a6c48;
+      border-radius: 4px;
+      padding: 7px 9px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .audit-opt-btn:hover {
+      background: #fff6e4;
+      border-color: var(--crimson);
+    }
+
+    .audit-opt-btn.selected {
+      background: #352317;
+      color: #f8e9c9;
+      border-color: var(--brass);
+    }
+
+    .audit-certified-banner {
+      background: #275a36;
+      color: #f2fbf4;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      text-align: center;
+      padding: 7px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Publish Exposé Footer Button */
+    .panel-footer {
+      padding: 10px 12px;
+      background: #2b1c12;
+      border-top: 2px solid var(--brass-dark);
+      flex-shrink: 0;
+    }
+
+    #btn-publish {
+      width: 100%;
+      padding: 11px 12px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border-radius: 5px;
+      border: 2px solid #6b4b28;
+      background: #4c3b30;
+      color: #a99886;
+      cursor: not-allowed;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    #btn-publish.ready {
+      background: linear-gradient(180deg, #c92d27 0%, #8f1a16 100%);
+      border-color: #f2c977;
+      color: #fff5e1;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(207, 47, 41, 0.55);
+      animation: stampPulse 1.6s ease-in-out infinite;
+    }
+
+    #btn-publish.ready:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(180deg, #dc3731 0%, #a3201b 100%);
+    }
+
+    #btn-publish.ready:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes stampPulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(207, 47, 41, 0.45); }
+      50% { box-shadow: 0 0 22px rgba(242, 201, 119, 0.8); }
+    }
+
+    /* Bottom-left News Ticker / Feedback Toast */
+    #news-ticker {
+      pointer-events: none;
+      position: fixed;
+      left: calc(16px + var(--safe-left));
+      bottom: calc(16px + var(--safe-bottom));
+      max-width: calc(100vw - 370px);
+      background: rgba(24, 15, 10, 0.92);
+      border: 1.5px solid var(--brass-dark);
+      border-left: 4px solid var(--brass);
+      color: var(--parchment);
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-size: 13.5px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #news-ticker.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #news-ticker.error {
+      border-left-color: var(--crimson-bright);
+    }
+
+    #news-ticker.success {
+      border-left-color: #5bb074;
+    }
+
+    /* Title Overlay (over live animated corkboard) */
+    #title-overlay {
+      pointer-events: auto;
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 42% 38%, rgba(30, 18, 10, 0.48) 0%, rgba(12, 7, 4, 0.88) 80%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .title-masthead {
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, #f3e5c7 0%, #e1cea5 100%);
+      border: 3px solid #3c2617;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), inset 0 0 0 4px rgba(60, 38, 23, 0.22);
+      padding: 26px 28px 24px;
+      text-align: center;
+      border-radius: 4px;
+      position: relative;
+    }
+
+    .masthead-top {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--crimson);
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 4px 0;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .masthead-title {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      margin: 0 0 8px;
+      line-height: 1.05;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .masthead-sub {
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: #463222;
+      margin: 0 auto 18px;
+      max-width: 440px;
+    }
+
+    .masthead-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .masthead-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 4px 9px;
+      background: rgba(36, 25, 17, 0.1);
+      border: 1px solid rgba(36, 25, 17, 0.3);
+      border-radius: 3px;
+      color: #3a271a;
+    }
+
+    .primary-cta {
+      display: inline-block;
+      background: linear-gradient(180deg, #b82823 0%, #831713 100%);
+      color: #fff6e4;
+      border: 2px solid #e6bd6b;
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      padding: 13px 28px;
+      min-height: 46px;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 5px 16px rgba(131, 23, 19, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Shared Modal Backdrop */
+    .modal-backdrop {
+      pointer-events: auto;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(14, 9, 5, 0.76);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: min(540px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f4e7cb 0%, #e2cfa8 100%);
+      border: 2.5px solid #49301e;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+      border-radius: 6px;
+      padding: 20px 22px;
+      color: var(--ink);
+    }
+
+    .modal-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      line-height: 1.15;
+    }
+
+    /* Briefing Steps */
+    .briefing-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 12px 0 18px;
+    }
+
+    .briefing-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(255, 249, 236, 0.72);
+      border: 1px solid rgba(107, 75, 40, 0.35);
+      border-radius: 5px;
+      padding: 9px 11px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--crimson);
+      color: #fff4e0;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Timer Bar for Libel & Sabotage */
+    .timer-track {
+      height: 10px;
+      background: #cbb68e;
+      border: 1px solid #6b4b28;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 10px 0 14px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #b82823, #e66b3a);
+      width: 100%;
+      transition: width 0.1s linear;
+    }
+
+    /* Libel Options */
+    .libel-claim {
+      background: rgba(168, 36, 32, 0.1);
+      border-left: 4px solid var(--crimson);
+      padding: 10px 12px;
+      font-size: 14.5px;
+      font-style: italic;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .libel-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .libel-btn {
+      text-align: left;
+      background: #fbf3e1;
+      border: 1.5px solid #7a582c;
+      border-radius: 5px;
+      padding: 10px 12px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 14px;
+      color: var(--ink);
+      cursor: pointer;
+      min-height: 44px;
+      transition: background 0.12s, border-color 0.12s, transform 0.1s;
+    }
+
+    .libel-btn:hover {
+      background: #fff9ec;
+      border-color: var(--crimson);
+    }
+
+    .libel-btn:active {
+      transform: scale(0.99);
+    }
+
+    /* Sabotaged Printing Press Gears */
+    .press-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .gear-slot {
+      background: #271a12;
+      border: 2px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--parchment);
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+
+    .gear-slot.jammed {
+      border-color: var(--crimson-bright);
+      background: #3a1a16;
+      animation: jamShake 0.45s ease-in-out infinite;
+    }
+
+    .gear-slot.cleared {
+      border-color: #4f9466;
+      background: #1d2f23;
+      cursor: default;
+      animation: none;
+    }
+
+    .gear-img {
+      width: 66px;
+      height: 66px;
+      object-fit: contain;
+    }
+
+    .gear-slot.cleared .gear-img {
+      animation: gearSpin 2.4s linear infinite;
+    }
+
+    .gear-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+    }
+
+    @keyframes jamShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+
+    @keyframes gearSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Front-Page Newspaper Modal */
+    .newspaper-card {
+      width: min(580px, 95vw);
+      background: #f5ebd4;
+      border: 3px solid #231810;
+      padding: 20px 24px;
+      text-align: center;
+    }
+
+    .paper-banner {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      border-top: 3px double #231810;
+      border-bottom: 2px solid #231810;
+      padding: 5px 0;
+      margin-bottom: 10px;
+    }
+
+    .paper-headline {
+      font-size: clamp(24px, 3.8vw, 34px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0 0 10px;
+      text-transform: uppercase;
+    }
+
+    .paper-act-badge {
+      display: inline-block;
+      border: 2px solid var(--crimson);
+      color: var(--crimson);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12.5px;
+      padding: 5px 12px;
+      margin-bottom: 12px;
+      transform: rotate(-1.5deg);
+      background: rgba(168, 36, 32, 0.07);
+    }
+
+    .paper-summary {
+      font-size: 14.5px;
+      line-height: 1.48;
+      text-align: left;
+      column-count: 2;
+      column-gap: 18px;
+      border-top: 1px solid #917b5c;
+      border-bottom: 1px solid #917b5c;
+      padding: 10px 0;
+      margin-bottom: 16px;
+    }
+
+    /* Compact / Mobile Landscape (844x390) & Editor Pane (~820px) adaptations */
+    @media (max-width: 900px) {
+      #desk-panel {
+        width: 268px;
+        top: calc(58px + var(--safe-top));
+      }
+      .hud-plate {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .case-badge-title {
+        font-size: 13px;
+      }
+      .brass-dial-svg {
+        width: 46px;
+        height: 28px;
+      }
+      #news-ticker {
+        max-width: calc(100vw - 296px);
+        font-size: 12px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #hud-top {
+        padding: 5px 10px 4px;
+      }
+      #desk-panel {
+        top: 50px;
+        bottom: 6px;
+        right: 8px;
+        width: 264px;
+      }
+      .panel-body {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .dossier-title {
+        font-size: 15px;
+      }
+      .dossier-note, .dossier-clue {
+        font-size: 12px;
+        padding: 6px 8px;
+      }
+      .panel-footer {
+        padding: 7px 9px;
+      }
+      #btn-publish {
+        padding: 8px;
+        font-size: 12px;
+      }
+      .paper-summary {
+        column-count: 1;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top Newsroom HUD -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-plate">
+          <div>
+            <div class="case-badge-label" id="hud-case-num">CASE 1 / 3</div>
+            <div class="case-badge-title" id="hud-case-name">Vertical Integration</div>
+          </div>
+        </div>
+
+        <div class="hud-plate brass-meter" title="Brass Market-Share Meter">
+          <svg class="brass-dial-svg" viewBox="0 0 80 46" aria-hidden="true">
+            <path d="M 8 40 A 32 32 0 0 1 72 40" fill="none" stroke="#4d3518" stroke-width="8" stroke-linecap="round" />
+            <path d="M 8 40 A 32 32 0 0 1 72 40" fill="none" stroke="#c99b44" stroke-width="5" stroke-linecap="round" />
+            <!-- Monopoly threshold >75% arc -->
+            <path d="M 60 15 A 32 32 0 0 1 72 40" fill="none" stroke="#cf2f29" stroke-width="5" stroke-linecap="round" />
+            <g id="meter-needle" transform="rotate(-82 40 40)">
+              <line x1="40" y1="40" x2="40" y2="11" stroke="#fff0cf" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <circle cx="40" cy="40" r="4.5" fill="#d9ab52" stroke="#2c1b0e" stroke-width="1.5" />
+          </svg>
+          <div class="meter-readout">
+            <span class="meter-pct" id="hud-share-pct">22%</span>
+            <span class="meter-sub" id="hud-share-sub">SHARE (75% LIMIT)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-plate" title="Press Credibility Seals">
+          <span class="case-badge-label">CRED</span>
+          <div class="cred-seals" id="hud-cred-seals">
+            <span class="seal-dot">★</span>
+            <span class="seal-dot">★</span>
+            <span class="seal-dot">★</span>
+          </div>
+        </div>
+
+        <div class="hud-plate">
+          <span class="case-badge-label">SCORE</span>
+          <span class="hud-score" id="hud-score">0</span>
+        </div>
+
+        <button class="icon-btn" id="btn-help" title="Desk Guide" aria-label="Desk Guide">?</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio" aria-label="Toggle Audio">SFX</button>
+      </div>
+    </header>
+
+    <!-- Right Desk Inspector & Price Audit Ledger -->
+    <aside id="desk-panel" class="hidden">
+      <div class="panel-tabs">
+        <button class="panel-tab active" id="tab-dossier" data-tab="dossier">DOSSIER</button>
+        <button class="panel-tab" id="tab-prices" data-tab="prices">PRICE AUDIT</button>
+      </div>
+
+      <div class="panel-body" id="panel-dossier-view">
+        <div class="dossier-header">
+          <span class="dossier-tag" id="dossier-tag">SELECT EVIDENCE</span>
+          <h2 class="dossier-title" id="dossier-title">Pin Red Yarn to Expose Trust</h2>
+          <div class="dossier-role" id="dossier-role">Drag or tap a subsidiary card, then tap the Parent Trust.</div>
+        </div>
+        <div class="dossier-note" id="dossier-note">
+          Inspect any pinned photograph or corporate ledger on the corkboard to read its ownership records. Watch out for independent decoys!
+        </div>
+        <div class="dossier-clue" id="dossier-clue">
+          Tip: Connect all 3 hidden subsidiaries to push the Brass Market-Share Meter past 75%.
+        </div>
+        <div class="checklist-box">
+          <div class="checklist-title">Case Exposé Checklist</div>
+          <div class="check-row">
+            <span>1. Red Yarn Links</span>
+            <span class="check-status" id="chk-links">0 / 3</span>
+          </div>
+          <div class="check-row">
+            <span>2. Price-Fixing Audit</span>
+            <span class="check-status" id="chk-price">PENDING</span>
+          </div>
+          <div class="check-row">
+            <span>3. Market Concentration</span>
+            <span class="check-status" id="chk-share">22% / 75%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-body hidden" id="panel-prices-view">
+        <div class="price-card">
+          <div class="case-badge-label" style="color:#7a581c;">CONSUMER PRICE LEDGER</div>
+          <div class="price-good-name" id="price-good-name">Structural Steel Beam (per ton)</div>
+          <div class="price-bars">
+            <div class="price-bar-row">
+              <div class="price-bar-head">
+                <span style="color:#2b613d;">Competitive Market</span>
+                <span id="price-comp-val">$24.00</span>
+              </div>
+              <div class="price-bar-track">
+                <div class="price-bar-fill comp" id="price-comp-bar" style="width:48%;"></div>
+              </div>
+            </div>
+            <div class="price-bar-row">
+              <div class="price-bar-head">
+                <span style="color:#961e1a;">Trust Monopoly Price</span>
+                <span id="price-mono-val">$48.00</span>
+              </div>
+              <div class="price-bar-track">
+                <div class="price-bar-fill mono" id="price-mono-bar" style="width:96%;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="audit-question" id="price-question">Select the verified price-fixing finding:</div>
+          <div class="audit-options" id="price-options"></div>
+          <div class="audit-certified-banner hidden" id="price-certified-banner">
+            ✓ PRICE-FIXING EVIDENCE CERTIFIED
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-footer">
+        <button id="btn-publish" disabled>COMPLETE AUDIT TO PUBLISH</button>
+      </div>
+    </aside>
+
+    <!-- Bottom-left Feedback Ticker -->
+    <div id="news-ticker" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-masthead">
+      <div class="masthead-top">THE DAILY SENTINEL • SPECIAL ANTITRUST DESK • 1894</div>
+      <h1 class="masthead-title">Trustbuster's Desk</h1>
+      <p class="masthead-sub">
+        Map secret shell companies with red yarn, audit monopoly price-fixing, and publish muckraker exposés to trigger federal antitrust reform.
+      </p>
+      <div class="masthead-pills">
+        <span class="masthead-pill">3 Gilded Age Cases</span>
+        <span class="masthead-pill">Red Yarn Ownership Webs</span>
+        <span class="masthead-pill">Price Audits &amp; Libel Defense</span>
+      </div>
+      <button class="primary-cta" id="btn-start">START INVESTIGATION</button>
+    </div>
+  </div>
+
+  <!-- Case 1 Concise 1-Card Briefing -->
+  <div id="tutorial-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">EDITOR'S DESK BRIEFING</div>
+      <h2 class="modal-title">How to Break a Gilded Age Trust</h2>
+      <div class="briefing-steps">
+        <div class="briefing-step">
+          <span class="step-num">1</span>
+          <div><strong>Pin Red Yarn:</strong> Click/drag (or tap-then-tap) from a shell-company card to the <strong>Parent Trust</strong>. Read each dossier—skip independent decoys!</div>
+        </div>
+        <div class="briefing-step">
+          <span class="step-num">2</span>
+          <div><strong>Audit Prices:</strong> Open the <strong>PRICE AUDIT</strong> tab to compare Competitive vs. Monopoly consumer prices and certify price-fixing.</div>
+        </div>
+        <div class="briefing-step">
+          <span class="step-num">3</span>
+          <div><strong>Publish &amp; Defend:</strong> Slam <strong>PUBLISH EXPOSÉ</strong>! Be ready to defeat corporate <strong>Libel Lawsuits</strong> and clear <strong>Sabotaged Presses</strong>.</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <button class="primary-cta" id="btn-tutorial-ok">GOT IT — START AUDIT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corporate Libel Lawsuit Obstacle Modal -->
+  <div id="libel-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">⚖ CORPORATE LIBEL WRIT SERVED!</div>
+      <h2 class="modal-title" id="libel-title">Trust Attorneys Demand Retraction</h2>
+      <div class="timer-track"><div class="timer-fill" id="libel-timer-fill"></div></div>
+      <div class="libel-claim" id="libel-claim"></div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Present verified counter-evidence before the gavel drops:</div>
+      <div class="libel-choices" id="libel-choices"></div>
+    </div>
+  </div>
+
+  <!-- Sabotaged Printing Press Obstacle Modal -->
+  <div id="press-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">⚙ PRESSROOM SABOTAGE ALERT!</div>
+      <h2 class="modal-title">Rotary Press Rollers Jammed!</h2>
+      <p style="margin:0 0 8px;font-size:14px;">Syndicate thugs wedged iron bars into the press gears. Tap every jammed brass gear to clear the rollers before the morning edition deadline!</p>
+      <div class="timer-track"><div class="timer-fill" id="press-timer-fill"></div></div>
+      <div class="press-grid" id="press-grid"></div>
+    </div>
+  </div>
+
+  <!-- Front-Page Newspaper Case Victory Modal -->
+  <div id="newspaper-modal" class="modal-backdrop hidden">
+    <div class="modal-card newspaper-card">
+      <div class="paper-banner">THE DAILY SENTINEL • EXTRA EDITION • VERIFIED EXPOSÉ</div>
+      <h2 class="paper-headline" id="paper-headline">KEYSTONE TRUST SHATTERED!</h2>
+      <div class="paper-act-badge" id="paper-act">SHERMAN ANTITRUST ACT ENFORCED</div>
+      <div class="paper-summary" id="paper-summary"></div>
+      <div style="display:flex;justify-content:center;gap:12px;align-items:center;">
+        <button class="primary-cta" id="btn-next-case">NEXT CASE FILE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-kicker">PRESS CREDIBILITY SHATTERED</div>
+      <h2 class="modal-title" id="gameover-title">The Syndicate Silenced Your Press</h2>
+      <p id="gameover-desc" style="font-size:15px;line-height:1.45;margin:0 0 18px;">
+        False accusations and unanswered libel writs forced the Sentinel to retract its edition. Re-examine the ledgers and expose the trust!
+      </p>
+      <button class="primary-cta" id="btn-retry">RETRY INVESTIGATION</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

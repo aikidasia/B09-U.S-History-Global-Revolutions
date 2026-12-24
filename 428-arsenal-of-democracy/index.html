@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Arsenal of Democracy (1939–1943)</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'IndustrialDisplay';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'MechanicalMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'MechanicalMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --navy: #1B2A4A;
+      --navy-deep: #101B33;
+      --navy-panel: rgba(20, 32, 58, 0.94);
+      --crimson: #C82333;
+      --crimson-dark: #9A1825;
+      --gold: #E9B44C;
+      --gold-bright: #F7CD72;
+      --cream: #F5EFE6;
+      --cream-muted: #D6CCBD;
+      --cyan: #56B4E9;
+      --steel: #7E92AD;
+      --ok: #46B978;
+      --warn: #F0A23A;
+      --danger: #E04848;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--navy-deep);
+      color: var(--cream);
+      font-family: 'MechanicalMono', monospace;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Poster Stamp / Plate Styles */
+    .wpb-plate {
+      background: var(--navy-panel);
+      border: 2px solid var(--gold);
+      box-shadow: 0 4px 16px rgba(5, 10, 22, 0.65), inset 0 0 0 1px rgba(245, 239, 230, 0.12);
+      border-radius: 4px;
+    }
+
+    .wpb-btn {
+      font-family: 'IndustrialDisplay', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--navy);
+      color: var(--cream);
+      border: 2px solid var(--gold);
+      border-radius: 3px;
+      padding: 6px 11px;
+      min-height: 36px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .wpb-btn:hover:not(:disabled) {
+      background: #273D6B;
+      border-color: var(--gold-bright);
+    }
+
+    .wpb-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .wpb-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .wpb-btn.primary {
+      background: var(--crimson);
+      border-color: var(--gold);
+      color: var(--cream);
+    }
+
+    .wpb-btn.primary:hover:not(:disabled) {
+      background: #DF2B3D;
+    }
+
+    .wpb-btn.active {
+      background: var(--gold);
+      color: var(--navy-deep);
+      border-color: var(--cream);
+    }
+
+    .wpb-btn.gold-outline {
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    /* TOP BAR */
+    #top-bar {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+
+    .top-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+    }
+
+    /* Timeline & Speed */
+    #date-badge {
+      display: flex;
+      flex-direction: column;
+      min-width: 92px;
+    }
+
+    #date-display {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 18px;
+      line-height: 1.05;
+      color: var(--gold-bright);
+      letter-spacing: 0.06em;
+    }
+
+    #shift-indicator {
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .speed-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .speed-group .wpb-btn {
+      padding: 4px 8px;
+      min-height: 32px;
+      min-width: 34px;
+      font-size: 12px;
+    }
+
+    /* Mechanical Flip Counters */
+    #flip-counters {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px;
+    }
+
+    .flip-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .flip-label {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--cream-muted);
+      text-transform: uppercase;
+    }
+
+    .flip-digits {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .flip-card {
+      position: relative;
+      background: #0C1324;
+      color: var(--cream);
+      border: 1px solid #42557C;
+      border-radius: 2px;
+      width: 19px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'MechanicalMono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+    }
+
+    .flip-card::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1px;
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .flip-card.accent-gold {
+      color: var(--gold-bright);
+    }
+
+    .flip-card.accent-crimson {
+      color: #FF7882;
+    }
+
+    /* Resource Strip */
+    #resource-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+    }
+
+    .res-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 58px;
+    }
+
+    .res-label {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--cream-muted);
+      text-transform: uppercase;
+    }
+
+    .res-val {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--cream);
+    }
+
+    .res-val.low {
+      color: var(--danger);
+    }
+
+    .res-val.good {
+      color: var(--ok);
+    }
+
+    .res-val.gold {
+      color: var(--gold-bright);
+    }
+
+    /* Convoy Strip (Top-Center/Right sub-banner) */
+    #sub-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    #convoy-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 11px;
+      background: rgba(16, 27, 51, 0.9);
+      border: 1.5px solid var(--crimson);
+      border-radius: 4px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .convoy-tag {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 12px;
+      color: var(--cream);
+      background: var(--crimson);
+      padding: 2px 7px;
+      border-radius: 2px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    #convoy-quota-text {
+      font-size: 12px;
+      color: var(--cream);
+      white-space: nowrap;
+    }
+
+    #convoy-timer {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 13px;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    /* Historical Telegraph Banner */
+    #dispatch-banner {
+      max-width: 440px;
+      padding: 6px 12px;
+      background: rgba(245, 239, 230, 0.96);
+      color: var(--navy-deep);
+      border: 2px solid var(--crimson);
+      border-left: 6px solid var(--crimson);
+      border-radius: 3px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    #dispatch-title {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 13px;
+      color: var(--crimson-dark);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    #dispatch-body {
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: var(--navy-deep);
+    }
+
+    /* MIDDLE AREA: Bay Inspector Drawer (right side) */
+    #middle-layer {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      pointer-events: none;
+      min-height: 0;
+      padding: 6px 0;
+    }
+
+    #bay-drawer {
+      width: 280px;
+      max-width: 90vw;
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      border-color: var(--gold);
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid rgba(233, 180, 76, 0.45);
+      padding-bottom: 6px;
+    }
+
+    .drawer-title {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 16px;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .drawer-close {
+      min-width: 30px;
+      min-height: 30px;
+      padding: 2px 7px;
+      font-size: 13px;
+    }
+
+    .bay-stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--cream-muted);
+    }
+
+    .bay-stat-row strong {
+      color: var(--cream);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #0C1428;
+      border: 1px solid #41557C;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+      width: 0%;
+      transition: width 0.12s linear;
+    }
+
+    .progress-fill.retool {
+      background: linear-gradient(90deg, #3A9AD9, #7AD3FF);
+    }
+
+    .retool-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .retool-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      padding: 7px 9px;
+      gap: 2px;
+      width: 100%;
+    }
+
+    .retool-option .opt-head {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 13px;
+      color: var(--gold-bright);
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .retool-option .opt-sub {
+      font-family: 'MechanicalMono', monospace;
+      font-size: 11px;
+      color: var(--cream-muted);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .retool-option.active {
+      opacity: 0.96;
+      background: var(--gold);
+      border-color: var(--cream);
+    }
+
+    .retool-option.active .opt-head,
+    .retool-option.active .opt-sub {
+      color: var(--navy-deep);
+    }
+
+    /* BOTTOM COMMAND BAR */
+    #bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      flex-wrap: wrap;
+    }
+
+    .cmd-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cmd-label {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-right: 2px;
+    }
+
+    /* MODALS (Title, Inspection, Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(11, 19, 38, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .poster-card {
+      background: var(--navy);
+      border: 3px solid var(--gold);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), inset 0 0 0 4px var(--navy-deep), inset 0 0 0 6px var(--crimson);
+      border-radius: 6px;
+      max-width: 580px;
+      width: 100%;
+      max-height: calc(100dvh - 20px);
+      overflow-y: auto;
+      padding: 22px 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .poster-kicker {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .poster-title {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.02;
+      color: var(--cream);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-shadow: 0 3px 0 var(--crimson-dark);
+      margin: 0;
+    }
+
+    .poster-subtitle {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--cream-muted);
+      margin: 0;
+    }
+
+    .poster-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: left;
+    }
+
+    .pillar-box {
+      background: rgba(16, 27, 51, 0.85);
+      border: 1px solid rgba(233, 180, 76, 0.45);
+      border-radius: 4px;
+      padding: 8px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--cream-muted);
+    }
+
+    .pillar-box strong {
+      display: block;
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 12px;
+      color: var(--gold-bright);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+
+    .start-cta {
+      font-size: 18px;
+      padding: 12px 26px;
+      min-height: 48px;
+      letter-spacing: 0.1em;
+      align-self: center;
+    }
+
+    /* 10th-Unit Hull Inspection Modal */
+    .inspection-blueprint {
+      background: #102447;
+      border: 2px solid var(--cyan);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background-image:
+        linear-gradient(rgba(86, 180, 233, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(86, 180, 233, 0.12) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    .inspection-zones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .inspect-zone-btn {
+      background: rgba(20, 42, 78, 0.92);
+      border: 2px solid var(--cyan);
+      color: var(--cream);
+      border-radius: 4px;
+      padding: 12px 8px;
+      min-height: 76px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 13px;
+      text-transform: uppercase;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .inspect-zone-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold-bright);
+    }
+
+    .inspect-zone-btn .zone-reading {
+      font-family: 'MechanicalMono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      text-transform: none;
+    }
+
+    .inspect-zone-btn.flaw-cue {
+      border-color: var(--crimson);
+      box-shadow: 0 0 12px rgba(200, 35, 51, 0.55);
+    }
+
+    .inspect-zone-btn.flaw-cue .zone-reading {
+      color: #FF8A93;
+      font-weight: 700;
+    }
+
+    /* Game Over Report Card */
+    .report-grade {
+      font-family: 'IndustrialDisplay', sans-serif;
+      font-size: 52px;
+      line-height: 1;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 0 var(--crimson-dark);
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      text-align: left;
+    }
+
+    .report-stat {
+      background: rgba(16, 27, 51, 0.85);
+      border: 1px solid rgba(233, 180, 76, 0.4);
+      padding: 8px 10px;
+      border-radius: 3px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .report-stat strong {
+      color: var(--gold-bright);
+    }
+
+    /* Compact / Mobile Landscape Responsiveness */
+    @media (max-width: 920px), (max-height: 500px) {
+      #hud-root {
+        padding: calc(5px + var(--safe-top)) calc(6px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(6px + var(--safe-left));
+      }
+      #top-bar {
+        gap: 4px;
+      }
+      .top-cluster {
+        padding: 3px 6px;
+        gap: 4px;
+      }
+      #date-badge {
+        min-width: 74px;
+      }
+      #date-display {
+        font-size: 13px;
+      }
+      #shift-indicator {
+        font-size: 9.5px;
+      }
+      .flip-card {
+        width: 14px;
+        height: 18px;
+        font-size: 11px;
+      }
+      .flip-label, .res-label {
+        font-size: 9px;
+      }
+      .res-item {
+        min-width: 40px;
+      }
+      .res-val {
+        font-size: 11.5px;
+      }
+      .wpb-btn {
+        min-height: 32px;
+        padding: 4px 7px;
+        font-size: 10.5px;
+      }
+      #bottom-bar {
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .cmd-label {
+        display: none;
+      }
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .poster-card {
+        padding: 12px 16px;
+        gap: 7px;
+      }
+      .poster-kicker {
+        font-size: 10px;
+      }
+      .poster-title {
+        font-size: 24px;
+      }
+      .poster-subtitle {
+        font-size: 11px;
+        line-height: 1.3;
+      }
+      .pillar-box {
+        padding: 6px;
+        font-size: 10px;
+        line-height: 1.25;
+      }
+      .pillar-box strong {
+        font-size: 10.5px;
+        margin-bottom: 2px;
+      }
+      .start-cta {
+        font-size: 14px;
+        padding: 8px 18px;
+        min-height: 38px;
+      }
+      #bay-drawer {
+        width: 240px;
+        padding: 7px 9px;
+        gap: 4px;
+      }
+      .drawer-header {
+        padding-bottom: 3px;
+      }
+      .drawer-title {
+        font-size: 13px;
+      }
+      .bay-stat-row {
+        font-size: 10.5px;
+      }
+      .retool-grid {
+        gap: 4px;
+      }
+      .retool-option {
+        padding: 4px 7px;
+      }
+      .retool-option .opt-head {
+        font-size: 11px;
+      }
+      .retool-option .opt-sub {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .poster-pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .wpb-btn {
+        min-height: 44px;
+        min-width: 44px;
+      }
+      @media (max-height: 440px) {
+        .wpb-btn {
+          min-height: 34px;
+          min-width: 34px;
+        }
+        .start-cta {
+          min-height: 40px;
+        }
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Diegetic War Production Board HUD -->
+  <div id="hud-root" class="hidden">
+    <div>
+      <div id="top-bar">
+        <!-- Date, Shift & Speed Controls -->
+        <div class="wpb-plate top-cluster hud-interactive">
+          <div id="date-badge">
+            <span id="date-display">JAN 1939</span>
+            <span id="shift-indicator">DAY SHIFT</span>
+          </div>
+          <div class="speed-group">
+            <button id="btn-pause" class="wpb-btn" title="Play / Pause (Space)">❚❚</button>
+            <button id="btn-speed-1x" class="wpb-btn active" title="1x Speed">1X</button>
+            <button id="btn-speed-2x" class="wpb-btn" title="2x Speed">2X</button>
+            <button id="btn-mute" class="wpb-btn" title="Mute / Unmute Audio (M)">🔊</button>
+          </div>
+        </div>
+
+        <!-- Mechanical Flip-Style Launch Counters -->
+        <div id="flip-counters" class="wpb-plate hud-interactive">
+          <div class="flip-unit">
+            <span class="flip-label">Ships</span>
+            <div id="flip-ships" class="flip-digits"></div>
+          </div>
+          <div class="flip-unit">
+            <span class="flip-label">Bombers</span>
+            <div id="flip-bombers" class="flip-digits"></div>
+          </div>
+          <div class="flip-unit">
+            <span class="flip-label">Trucks</span>
+            <div id="flip-trucks" class="flip-digits"></div>
+          </div>
+          <div class="flip-unit">
+            <span class="flip-label">Readiness</span>
+            <div id="flip-readiness" class="flip-digits"></div>
+          </div>
+        </div>
+
+        <!-- Stockpiles & Workforce -->
+        <div id="resource-strip" class="wpb-plate hud-interactive">
+          <div class="res-item">
+            <span class="res-label">Steel</span>
+            <span id="res-steel" class="res-val">180</span>
+          </div>
+          <div class="res-item">
+            <span class="res-label">Alum</span>
+            <span id="res-aluminum" class="res-val">120</span>
+          </div>
+          <div class="res-item">
+            <span class="res-label">Rubber</span>
+            <span id="res-rubber" class="res-val">110</span>
+          </div>
+          <div class="res-item">
+            <span class="res-label">Workers</span>
+            <span id="res-workers" class="res-val gold">12/16</span>
+          </div>
+          <div class="res-item">
+            <span class="res-label">Morale</span>
+            <span id="res-morale" class="res-val good">85%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-top row: Lend-Lease Convoy Target + Historical Telegraph -->
+      <div id="sub-top-row">
+        <div id="convoy-bar" class="hud-interactive">
+          <span class="convoy-tag" id="convoy-name">CONVOY #1</span>
+          <span id="convoy-quota-text">Quota: 2 Trucks</span>
+          <span id="convoy-timer">DUE: 6 MO</span>
+        </div>
+
+        <div id="dispatch-banner" class="hud-interactive hidden">
+          <span id="dispatch-title">WPB DISPATCH — JAN 1939</span>
+          <span id="dispatch-body">Neutrality Acts in effect. Begin stockpiling steel and retooling civilian auto bays.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Layer: Contextual Bay Inspector Drawer -->
+    <div id="middle-layer">
+      <div id="bay-drawer" class="wpb-plate hud-interactive hidden">
+        <div class="drawer-header">
+          <span id="drawer-bay-name" class="drawer-title">BAY 1: AUTO PLANT</span>
+          <button id="btn-close-drawer" class="wpb-btn drawer-close">✕</button>
+        </div>
+        <div class="bay-stat-row">
+          <span>Active Line:</span>
+          <strong id="drawer-line-name">Civilian Cars</strong>
+        </div>
+        <div class="bay-stat-row">
+          <span>Staffing:</span>
+          <strong id="drawer-staff">4 / 4 Welders</strong>
+        </div>
+        <div class="bay-stat-row">
+          <span>Efficiency:</span>
+          <strong id="drawer-eff">100%</strong>
+        </div>
+        <div class="progress-track">
+          <div id="drawer-progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="bay-stat-row">
+          <span id="drawer-progress-label">Assembly Progress</span>
+          <strong id="drawer-units-built">0 Built</strong>
+        </div>
+        <div class="cmd-label" style="margin-top:4px;">Retool Assembly Line</div>
+        <div id="drawer-retool-list" class="retool-grid"></div>
+      </div>
+    </div>
+
+    <!-- Bottom WPB Command Bar -->
+    <div id="bottom-bar" class="wpb-plate hud-interactive">
+      <div class="cmd-group">
+        <span class="cmd-label">Scrap Drive:</span>
+        <button id="btn-scrap-drive" class="wpb-btn primary">⚙ Iron &amp; Tire Drive</button>
+      </div>
+
+      <div class="cmd-group">
+        <span class="cmd-label">Workforce:</span>
+        <button id="btn-train-welders" class="wpb-btn gold-outline">★ Train Welders (+3)</button>
+        <button id="btn-fepc" class="wpb-btn gold-outline">★ Enact FEPC</button>
+      </div>
+
+      <div class="cmd-group">
+        <span class="cmd-label">Rationing:</span>
+        <button id="btn-ration-light" class="wpb-btn">Light</button>
+        <button id="btn-ration-std" class="wpb-btn active">Std</button>
+        <button id="btn-ration-strict" class="wpb-btn">Strict</button>
+      </div>
+
+      <div class="cmd-group">
+        <button id="btn-night-shift" class="wpb-btn">☀ 24H Shifts: OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay (over live animated factory floorplan) -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="poster-card">
+      <div class="poster-kicker">War Production Board • 1939–1943</div>
+      <h1 class="poster-title">Arsenal of Democracy</h1>
+      <p class="poster-subtitle">
+        Convert civilian automobile plants into Liberty-ship and heavy-bomber assembly lines, train newly recruited women welders, enact FEPC workforce access, and keep Lend-Lease convoys sailing on schedule.
+      </p>
+      <div class="poster-pillars">
+        <div class="pillar-box">
+          <strong>1. Retool 4 Bays</strong>
+          Tap any plant bay to convert civilian car lines into Trucks, Bombers, or Liberty Ships.
+        </div>
+        <div class="pillar-box">
+          <strong>2. Mobilize Labor</strong>
+          Train women riveters, enact FEPC expansion, run scrap drives, and light 24-hour night shifts.
+        </div>
+        <div class="pillar-box">
+          <strong>3. Inspect &amp; Ship</strong>
+          Catch structural flaws on every 10th hull and meet Lend-Lease convoy quotas through 1943.
+        </div>
+      </div>
+      <div id="title-best-record" class="poster-kicker hidden" style="color: var(--cream-muted); letter-spacing: 0.1em;"></div>
+      <button id="btn-start-game" class="wpb-btn primary start-cta" disabled>LOADING FLOORPLAN…</button>
+    </div>
+  </div>
+
+  <!-- Every 10th Unit Hull / Airframe Inspection Modal -->
+  <div id="inspection-modal" class="modal-backdrop hidden">
+    <div class="poster-card" style="max-width: 500px;">
+      <div class="poster-kicker" style="color: #FF8A93;">Quality Control Alert • Every 10th Unit</div>
+      <h2 id="inspect-heading" class="poster-title" style="font-size: 26px;">Hull #10 Structural Check</h2>
+      <p id="inspect-desc" class="poster-subtitle">
+        Tap the compromised rivet seam below to repair the flaw before it delays the Lend-Lease convoy!
+      </p>
+      <div class="inspection-blueprint">
+        <div id="inspect-zones" class="inspection-zones"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1943 End-of-War Evaluation Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="poster-card">
+      <div id="gameover-kicker" class="poster-kicker">War Production Board • Final Audit</div>
+      <h2 id="gameover-title" class="poster-title" style="font-size: 32px;">Victory in Production!</h2>
+      <div id="gameover-grade" class="report-grade">A</div>
+      <p id="gameover-summary" class="poster-subtitle"></p>
+      <div class="report-grid">
+        <div class="report-stat"><span>Convoys Delivered</span><strong id="go-convoys">0 / 0</strong></div>
+        <div class="report-stat"><span>Liberty Ships</span><strong id="go-ships">0</strong></div>
+        <div class="report-stat"><span>Heavy Bombers</span><strong id="go-bombers">0</strong></div>
+        <div class="report-stat"><span>Supply Trucks</span><strong id="go-trucks">0</strong></div>
+        <div class="report-stat"><span>Allied Readiness</span><strong id="go-readiness">0%</strong></div>
+        <div class="report-stat"><span>Home-Front Morale</span><strong id="go-morale">0%</strong></div>
+      </div>
+      <button id="btn-play-again" class="wpb-btn primary start-cta">MOBILIZE AGAIN</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

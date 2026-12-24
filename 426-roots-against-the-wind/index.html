@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Roots Against the Wind</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wpa-cream: #f4ead2;
+      --wpa-parchment: #e8d5ad;
+      --wpa-ochre: #c88a36;
+      --wpa-sienna: #9c4a24;
+      --wpa-rust: #7a2e1a;
+      --wpa-emerald: #26593a;
+      --wpa-emerald-bright: #3c8a57;
+      --wpa-ink: #1f1914;
+      --wpa-ink-soft: #3a2e25;
+      --wpa-sky: #4a6e7c;
+      --wpa-gold: #e5b244;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b2118;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--wpa-cream);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Fullscreen non-blocking UI layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        calc(10px + var(--safe-top))
+        calc(12px + var(--safe-right))
+        calc(10px + var(--safe-bottom))
+        calc(12px + var(--safe-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR */
+    #hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .wpa-plate {
+      pointer-events: auto;
+      background: rgba(31, 25, 20, 0.9);
+      border: 2px solid var(--wpa-ochre);
+      box-shadow: 0 3px 0 rgba(15, 11, 8, 0.75), inset 0 0 0 1px rgba(244, 234, 210, 0.14);
+      border-radius: 4px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .season-block {
+      display: flex;
+      flex-direction: column;
+      min-width: 150px;
+    }
+
+    .season-title {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--wpa-gold);
+      line-height: 1.1;
+    }
+
+    .season-sub {
+      font-size: 12px;
+      color: var(--wpa-parchment);
+      opacity: 0.9;
+      line-height: 1.15;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(244, 234, 210, 0.16);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--wpa-ochre), var(--wpa-gold));
+      width: 0%;
+      transition: width 0.12s linear;
+    }
+
+    .weather-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wind-compass {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid var(--wpa-parchment);
+      background: rgba(74, 110, 124, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--wpa-cream);
+      flex-shrink: 0;
+    }
+
+    #wind-arrow {
+      display: inline-block;
+      transition: transform 0.35s ease;
+    }
+
+    .weather-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .weather-wind {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--wpa-cream);
+    }
+
+    .weather-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--wpa-parchment);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .weather-status.hazard-blizzard {
+      color: #ff9c47;
+    }
+
+    .weather-status.hazard-locust {
+      color: #e8d24c;
+    }
+
+    .weather-status.hazard-flood {
+      color: #7cc4e8;
+    }
+
+    .soil-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stat-col {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--wpa-parchment);
+      opacity: 0.85;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--wpa-cream);
+    }
+
+    .stat-val.good {
+      color: #6bd48a;
+    }
+
+    .stat-val.warn {
+      color: #ff9c47;
+    }
+
+    .stat-val.danger {
+      color: #ff624d;
+    }
+
+    .resource-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .res-item {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      background: rgba(244, 234, 210, 0.08);
+      border: 1px solid rgba(200, 138, 54, 0.45);
+      border-radius: 3px;
+      padding: 3px 7px;
+    }
+
+    .res-name {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--wpa-parchment);
+    }
+
+    .res-num {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--wpa-gold);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .wpa-btn {
+      pointer-events: auto;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--wpa-cream);
+      background: var(--wpa-ink-soft);
+      border: 2px solid var(--wpa-ochre);
+      border-radius: 4px;
+      padding: 7px 11px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .wpa-btn:hover {
+      background: #4e3d2f;
+      border-color: var(--wpa-gold);
+    }
+
+    .wpa-btn:active {
+      transform: translateY(1px);
+    }
+
+    .wpa-btn.primary {
+      background: var(--wpa-emerald);
+      border-color: #7cc48f;
+      color: #ffffff;
+    }
+
+    .wpa-btn.primary:hover {
+      background: var(--wpa-emerald-bright);
+    }
+
+    .wpa-btn.accent {
+      background: var(--wpa-sienna);
+      border-color: var(--wpa-gold);
+    }
+
+    .wpa-btn.accent:hover {
+      background: #b5562b;
+    }
+
+    .wpa-btn.active {
+      background: var(--wpa-ochre);
+      color: var(--wpa-ink);
+      border-color: var(--wpa-cream);
+    }
+
+    /* SEASON / HAZARD TOAST */
+    #season-toast {
+      position: fixed;
+      top: calc(72px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(31, 25, 20, 0.94);
+      border: 2px solid var(--wpa-gold);
+      border-left: 6px solid var(--wpa-sienna);
+      border-radius: 4px;
+      padding: 6px 14px;
+      max-width: min(560px, 90vw);
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 20;
+    }
+
+    #season-toast.toast-hidden {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+      pointer-events: none;
+    }
+
+    #toast-heading {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--wpa-gold);
+    }
+
+    #toast-body {
+      font-size: 13px;
+      color: var(--wpa-cream);
+      margin-top: 2px;
+    }
+
+    /* BOTTOM TOOL PALETTE */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #tile-inspector {
+      pointer-events: none;
+      background: rgba(31, 25, 20, 0.88);
+      border: 1px solid rgba(200, 138, 54, 0.65);
+      border-radius: 4px;
+      padding: 4px 12px;
+      font-size: 13px;
+      color: var(--wpa-parchment);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #tile-inspector strong {
+      color: var(--wpa-gold);
+    }
+
+    #tool-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(31, 25, 20, 0.92);
+      border: 2px solid var(--wpa-ochre);
+      border-radius: 6px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 0 rgba(15, 11, 8, 0.8);
+    }
+
+    .tool-btn {
+      pointer-events: auto;
+      font-family: 'Spectral', Georgia, serif;
+      background: rgba(58, 46, 37, 0.92);
+      border: 2px solid rgba(200, 138, 54, 0.55);
+      border-radius: 4px;
+      color: var(--wpa-cream);
+      padding: 6px 10px;
+      min-width: 122px;
+      min-height: 48px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--wpa-gold);
+      background: rgba(78, 61, 47, 0.96);
+    }
+
+    .tool-btn.selected {
+      background: var(--wpa-emerald);
+      border-color: var(--wpa-cream);
+      box-shadow: 0 0 0 2px rgba(107, 212, 138, 0.4);
+    }
+
+    .tool-btn.urgent {
+      border-color: #ff9c47;
+      box-shadow: 0 0 12px rgba(255, 156, 71, 0.65);
+    }
+
+    .tool-btn.unaffordable {
+      opacity: 0.6;
+    }
+
+    .tool-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--wpa-cream);
+    }
+
+    .tool-key {
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(244, 234, 210, 0.3);
+      border-radius: 3px;
+      padding: 0 4px;
+      color: var(--wpa-gold);
+    }
+
+    .tool-cost {
+      font-size: 11px;
+      color: var(--wpa-gold);
+      font-weight: 700;
+    }
+
+    .tool-desc {
+      font-size: 11px;
+      color: var(--wpa-parchment);
+      opacity: 0.9;
+      line-height: 1.15;
+    }
+
+    /* FULLSCREEN MODALS & TITLE OVERLAY */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 18, 13, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .wpa-poster-card {
+      background: linear-gradient(180deg, #2b2118 0%, #1f1914 100%);
+      border: 4px solid var(--wpa-cream);
+      outline: 3px solid var(--wpa-sienna);
+      border-radius: 6px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 22px 26px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+
+    .poster-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--wpa-ochre);
+      margin-bottom: 4px;
+    }
+
+    .poster-title {
+      font-size: clamp(28px, 4.5vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--wpa-cream);
+      line-height: 1.08;
+      margin: 0 0 8px 0;
+      text-shadow: 0 3px 0 rgba(156, 74, 36, 0.8);
+    }
+
+    .poster-rule {
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--wpa-ochre), var(--wpa-emerald-bright), var(--wpa-ochre), transparent);
+      margin: 10px 0 14px 0;
+    }
+
+    .poster-lead {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--wpa-parchment);
+      margin: 0 0 14px 0;
+    }
+
+    .poster-guide {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .guide-box {
+      background: rgba(244, 234, 210, 0.07);
+      border: 1px solid rgba(200, 138, 54, 0.5);
+      border-radius: 4px;
+      padding: 10px;
+    }
+
+    .guide-box h4 {
+      margin: 0 0 4px 0;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--wpa-gold);
+    }
+
+    .guide-box p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--wpa-cream);
+    }
+
+    .cta-btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: var(--wpa-emerald);
+      border: 3px solid var(--wpa-cream);
+      border-radius: 4px;
+      padding: 12px 28px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--wpa-ink);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .cta-btn:hover {
+      background: var(--wpa-emerald-bright);
+      transform: translateY(-1px);
+    }
+
+    .cta-btn:active {
+      transform: translateY(1px);
+    }
+
+    .poster-hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--wpa-parchment);
+      opacity: 0.85;
+    }
+
+    /* COMMUNITY WORK EXCHANGE MODAL */
+    .exchange-card {
+      max-width: 560px;
+      text-align: left;
+    }
+
+    .exchange-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .exchange-header h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--wpa-gold);
+    }
+
+    .exchange-res-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .trade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .trade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(244, 234, 210, 0.07);
+      border: 1px solid rgba(200, 138, 54, 0.55);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+
+    .trade-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .trade-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--wpa-cream);
+    }
+
+    .trade-detail {
+      font-size: 13px;
+      color: var(--wpa-parchment);
+    }
+
+    .trade-btn {
+      flex-shrink: 0;
+      min-width: 96px;
+      min-height: 40px;
+    }
+
+    .trade-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* END SCREEN STATS */
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px 0;
+    }
+
+    .end-stat-box {
+      background: rgba(244, 234, 210, 0.08);
+      border: 1px solid var(--wpa-ochre);
+      border-radius: 4px;
+      padding: 10px 8px;
+    }
+
+    .end-stat-num {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--wpa-gold);
+    }
+
+    .end-stat-lbl {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--wpa-parchment);
+    }
+
+    /* Compact / Mobile Landscape adjustments (e.g. 844x390 and 820px editor pane) */
+    @media (max-width: 920px), (max-height: 520px) {
+      #ui-layer {
+        padding:
+          calc(5px + var(--safe-top))
+          calc(6px + var(--safe-right))
+          calc(5px + var(--safe-bottom))
+          calc(6px + var(--safe-left));
+      }
+
+      #hud-top {
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+
+      .wpa-plate {
+        padding: 3px 5px;
+        gap: 4px;
+      }
+
+      .season-block {
+        min-width: 66px;
+      }
+
+      .season-title {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .season-sub {
+        display: none;
+      }
+
+      .wind-compass {
+        width: 22px;
+        height: 22px;
+        font-size: 12px;
+      }
+
+      .weather-wind {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .weather-status {
+        display: none;
+      }
+
+      .soil-block {
+        gap: 6px;
+      }
+
+      .stat-label {
+        font-size: 9px;
+        white-space: nowrap;
+      }
+
+      .stat-val {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .resource-strip {
+        gap: 3px;
+        flex-wrap: nowrap;
+      }
+
+      .res-item {
+        padding: 2px 4px;
+        gap: 2px;
+      }
+
+      .res-name {
+        font-size: 9px;
+      }
+
+      .res-num {
+        font-size: 11px;
+      }
+
+      .hud-actions {
+        gap: 3px;
+      }
+
+      .wpa-btn {
+        font-size: 10px;
+        padding: 4px 6px;
+        min-height: 36px;
+        white-space: nowrap;
+      }
+
+      #season-toast {
+        top: calc(54px + var(--safe-top));
+        padding: 4px 12px;
+      }
+
+      #toast-heading {
+        font-size: 12px;
+      }
+
+      #toast-body {
+        font-size: 11px;
+      }
+
+      #tile-inspector {
+        display: none;
+      }
+
+      #tool-bar {
+        gap: 5px;
+        padding: 4px 6px;
+      }
+
+      .tool-btn {
+        min-width: 98px;
+        min-height: 44px;
+        padding: 4px 7px;
+      }
+
+      .tool-desc {
+        display: none;
+      }
+
+      .overlay-backdrop {
+        padding: 8px;
+      }
+
+      .wpa-poster-card {
+        padding: 10px 14px;
+        max-width: 720px;
+      }
+
+      .poster-kicker {
+        font-size: 10px;
+        margin-bottom: 2px;
+      }
+
+      .poster-title {
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+
+      .poster-rule {
+        margin: 5px 0 7px 0;
+      }
+
+      .poster-lead {
+        font-size: 13px;
+        line-height: 1.3;
+        margin-bottom: 8px;
+      }
+
+      .poster-guide {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+
+      .guide-box {
+        padding: 6px 8px;
+      }
+
+      .guide-box h4 {
+        font-size: 11px;
+        margin-bottom: 2px;
+      }
+
+      .guide-box p {
+        font-size: 11px;
+        line-height: 1.25;
+      }
+
+      .cta-btn {
+        font-size: 15px;
+        padding: 8px 22px;
+        min-height: 44px;
+      }
+
+      .poster-hint {
+        margin-top: 5px;
+        font-size: 11px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .tool-btn {
+        min-height: 44px;
+      }
+      .tool-key {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- TOP HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="wpa-plate">
+        <div class="season-block">
+          <div class="season-title" id="hud-season-title">Season 1/5</div>
+          <div class="season-sub" id="hud-season-sub">Spring 1935 • Dry Westerlies</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="hud-season-progress"></div>
+          </div>
+        </div>
+        <div class="weather-block">
+          <div class="wind-compass" title="Wind Direction"><span id="wind-arrow">→</span></div>
+          <div class="weather-text">
+            <div class="weather-wind" id="hud-wind">W 18 MPH</div>
+            <div class="weather-status" id="hud-weather">Dry Breeze</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wpa-plate soil-block">
+        <div class="stat-col">
+          <span class="stat-label">Soil Health</span>
+          <span class="stat-val" id="hud-fertility">45% / 65%</span>
+        </div>
+        <div class="stat-col">
+          <span class="stat-label">Hardpan</span>
+          <span class="stat-val" id="hud-hardpan">0 / 24</span>
+        </div>
+      </div>
+
+      <div class="wpa-plate resource-strip" id="hud-resources">
+        <div class="res-item" title="Volunteer Hours"><span class="res-name">Hrs</span><span class="res-num" id="res-hours">16</span></div>
+        <div class="res-item" title="Tractor Repairs"><span class="res-name">Trac</span><span class="res-num" id="res-tractor">8</span></div>
+        <div class="res-item" title="Seeds &amp; Saplings"><span class="res-name">Seed</span><span class="res-num" id="res-seeds">16</span></div>
+        <div class="res-item" title="Crop Stalks for Emergency Mulch"><span class="res-name">Stalk</span><span class="res-num" id="res-stalks">8</span></div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="wpa-btn accent" id="btn-exchange" title="Community Work Exchange (E)">Exchange</button>
+        <button class="wpa-btn" id="btn-pause" title="Pause / Resume (Space)">Pause</button>
+        <button class="wpa-btn" id="btn-speed" title="Toggle 1x / 2x Speed (F)">1×</button>
+        <button class="wpa-btn" id="btn-mute" title="Toggle Audio (M)">Audio</button>
+      </div>
+    </div>
+
+    <!-- SEASON / HAZARD TOAST -->
+    <div id="season-toast" class="toast-hidden">
+      <div id="toast-heading">SOIL CONSERVATION DISPATCH</div>
+      <div id="toast-body">Welcome to the Southern Plains.</div>
+    </div>
+
+    <!-- BOTTOM TOOL BAR -->
+    <div id="hud-bottom" class="hidden">
+      <div id="tile-inspector">
+        <span id="insp-text">Select a conservation practice below, then click or drag across farmland plots.</span>
+      </div>
+      <div id="tool-bar"></div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="wpa-poster-card">
+      <div class="poster-kicker">U.S. Soil Conservation Service • 1935–1936</div>
+      <h1 class="poster-title">Roots Against the Wind</h1>
+      <div class="poster-rule"></div>
+      <p class="poster-lead">
+        Black blizzards are stripping the Southern Plains bare. Lead local farmers through
+        <strong>5 seasons</strong> of wind, locusts, and flash floods to restore
+        <strong>65%+ average topsoil fertility</strong> before barren hardpan claims the homestead.
+      </p>
+      <div class="poster-guide">
+        <div class="guide-box">
+          <h4>1. Break the Wind</h4>
+          <p>Plant <strong>Tree Shelterbelts</strong> upwind. Each belt casts a 3-tile wind shadow that halts dust storms and traps moisture.</p>
+        </div>
+        <div class="guide-box">
+          <h4>2. Rebuild Topsoil</h4>
+          <p><strong>Contour Plows</strong> turn flash floods into moisture. <strong>Strip Crops</strong> yield stalks &amp; seeds. <strong>Cover Grass</strong> heals soil.</p>
+        </div>
+        <div class="guide-box">
+          <h4>3. Hold the Dust</h4>
+          <p>During Black Blizzards, deploy instant <strong>Stubble Mulch</strong> (1 Stalk) and pool local labor in the <strong>Work Exchange</strong>.</p>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-start">Begin Conservation</button>
+      <div class="poster-hint" id="title-controls-hint">Click or drag plots to work • Keys 1–5 Tools • E Exchange • Space Pause</div>
+    </div>
+  </div>
+
+  <!-- COMMUNITY WORK EXCHANGE MODAL -->
+  <div id="exchange-modal" class="overlay-backdrop hidden">
+    <div class="wpa-poster-card exchange-card">
+      <div class="exchange-header">
+        <h2>Community Work Exchange</h2>
+        <button class="wpa-btn" id="btn-close-exchange">Close</button>
+      </div>
+      <p class="poster-lead" style="margin-bottom: 10px; font-size: 14px;">
+        Pool scarce local labor, tractor repairs, seeds, and baled stalks with neighboring farms.
+      </p>
+      <div class="exchange-res-row" id="exchange-res-row"></div>
+      <div class="trade-list" id="trade-list"></div>
+    </div>
+  </div>
+
+  <!-- END GAME OVERLAY -->
+  <div id="end-overlay" class="overlay-backdrop hidden">
+    <div class="wpa-poster-card">
+      <div class="poster-kicker" id="end-kicker">Soil Conservation Service Report</div>
+      <h1 class="poster-title" id="end-title">The Plains Endure</h1>
+      <div class="poster-rule"></div>
+      <p class="poster-lead" id="end-summary"></p>
+      <div class="end-stats">
+        <div class="end-stat-box">
+          <div class="end-stat-num" id="end-stat-fertility">72%</div>
+          <div class="end-stat-lbl">Avg Soil Health</div>
+        </div>
+        <div class="end-stat-box">
+          <div class="end-stat-num" id="end-stat-trees">12</div>
+          <div class="end-stat-lbl">Shelterbelts</div>
+        </div>
+        <div class="end-stat-box">
+          <div class="end-stat-num" id="end-stat-hardpan">2</div>
+          <div class="end-stat-lbl">Hardpan Plots</div>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-restart">New Campaign</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

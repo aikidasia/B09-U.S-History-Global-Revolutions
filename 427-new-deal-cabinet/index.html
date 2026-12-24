@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>New Deal Cabinet — 1933 Federal Recovery Board</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #F2E5C9;
+      --cream-dark: #E2CFA8;
+      --navy: #142233;
+      --navy-mid: #1E324A;
+      --navy-deep: #0C1520;
+      --orange: #D65A28;
+      --orange-dark: #A83E14;
+      --green: #2E6B4F;
+      --green-bright: #45A678;
+      --gold: #D4A13A;
+      --gold-bright: #F3CA62;
+      --crimson: #B9312A;
+      --ink: #142233;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--navy-deep);
+      color: var(--cream);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic 1930s Modernist Control Board Overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Brass & Navy Cabinet Header */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(20, 34, 51, 0.96), rgba(12, 21, 32, 0.94));
+      border: 2px solid var(--gold);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(243, 202, 98, 0.3);
+      padding: 6px 12px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .quarter-badge {
+      background: var(--orange);
+      color: var(--cream);
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border: 1.5px solid var(--cream);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.25);
+    }
+
+    .term-sub {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cream);
+      white-space: nowrap;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pill-meter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(242, 229, 201, 0.1);
+      border: 1px solid rgba(212, 161, 58, 0.55);
+      padding: 3px 9px;
+      border-radius: 3px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .pill-label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+    }
+
+    .fdic-badge {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 4px 9px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      border: 1.5px solid transparent;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .fdic-badge.safe {
+      background: rgba(46, 107, 79, 0.85);
+      border-color: var(--green-bright);
+      color: var(--cream);
+    }
+    .fdic-badge.warn {
+      background: rgba(212, 161, 58, 0.25);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+    .fdic-badge.danger {
+      background: rgba(185, 49, 42, 0.92);
+      border-color: #FF8E88;
+      color: #FFF5F0;
+      animation: pulseAlert 1s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { box-shadow: 0 0 0 rgba(255, 92, 82, 0.2); }
+      to { box-shadow: 0 0 12px rgba(255, 92, 82, 0.85); }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--navy-mid);
+      color: var(--cream);
+      border: 1.5px solid var(--gold);
+      border-radius: 3px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      padding: 5px 10px;
+      min-height: 32px;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+    }
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: var(--gold);
+      color: var(--navy-deep);
+      outline: none;
+    }
+    .icon-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Middle open stage area with floating newsreel ticker & right-side vertical gauges on wide screens */
+    #middle-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      padding: 6px 0;
+      position: relative;
+    }
+
+    #ticker-banner {
+      align-self: center;
+      background: rgba(20, 34, 51, 0.92);
+      border: 1.5px solid var(--gold);
+      border-left: 5px solid var(--orange);
+      color: var(--cream);
+      padding: 5px 14px;
+      font-family: 'Spectral', serif;
+      font-size: 14px;
+      max-width: min(760px, 92vw);
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+      border-radius: 2px;
+      transition: border-left-color 0.2s, opacity 0.2s;
+    }
+    #ticker-banner.alert {
+      border-left-color: var(--crimson);
+      background: rgba(88, 20, 18, 0.95);
+    }
+    #ticker-banner.good {
+      border-left-color: var(--green-bright);
+    }
+
+    /* Bottom Control Console: Gauges + 3 R's Dials */
+    #cabinet-console {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* 4 Analog Economic-Indicator Gauges */
+    #gauges-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .gauge-card {
+      background: linear-gradient(180deg, var(--cream) 0%, var(--cream-dark) 100%);
+      color: var(--ink);
+      border: 2px solid var(--navy);
+      outline: 1.5px solid var(--gold);
+      outline-offset: -4px;
+      border-radius: 4px;
+      padding: 6px 8px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+
+    .gauge-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 1px;
+    }
+
+    .gauge-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    .gauge-lamp {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid var(--navy);
+      background: #7A7265;
+      flex-shrink: 0;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .gauge-lamp.green {
+      background: var(--green-bright);
+      box-shadow: 0 0 8px var(--green-bright);
+    }
+    .gauge-lamp.warn {
+      background: var(--gold-bright);
+      box-shadow: 0 0 6px var(--gold);
+    }
+    .gauge-lamp.danger {
+      background: #EF4444;
+      box-shadow: 0 0 8px #EF4444;
+    }
+
+    .gauge-svg-wrap {
+      width: 100%;
+      max-width: 132px;
+      height: 62px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .gauge-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .gauge-needle {
+      transform-origin: 60px 56px;
+      transition: transform 0.36s cubic-bezier(0.22, 1.42, 0.36, 1);
+    }
+
+    .gauge-readout-row {
+      width: 100%;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: -2px;
+      border-top: 1px solid rgba(20, 34, 51, 0.2);
+      padding-top: 2px;
+    }
+
+    .gauge-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy-deep);
+    }
+
+    .gauge-delta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .gauge-delta.pos { background: rgba(46, 107, 79, 0.2); color: #194A33; }
+    .gauge-delta.neg { background: rgba(185, 49, 42, 0.18); color: #8A1E18; }
+    .gauge-delta.flat { background: rgba(20, 34, 51, 0.1); color: #3D4E61; }
+
+    /* Bottom 3 R's Program Allocator Bar */
+    #allocator-deck {
+      background: linear-gradient(180deg, rgba(20, 34, 51, 0.97), rgba(11, 20, 30, 0.98));
+      border: 2px solid var(--gold);
+      border-radius: 4px;
+      padding: 8px 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) 156px;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .program-card {
+      background: rgba(242, 229, 201, 0.08);
+      border: 1.5px solid rgba(212, 161, 58, 0.45);
+      border-top: 4px solid var(--orange);
+      border-radius: 3px;
+      padding: 6px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      position: relative;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .program-card.cat-RELIEF { border-top-color: var(--orange); }
+    .program-card.cat-RECOVERY { border-top-color: var(--gold-bright); }
+    .program-card.cat-REFORM { border-top-color: var(--green-bright); }
+    .program-card.fdic-warning {
+      border-color: #FF7B73;
+      background: rgba(185, 49, 42, 0.22);
+    }
+
+    .prog-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .prog-r-tag {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+    .cat-RELIEF .prog-r-tag { color: #F59D73; }
+    .cat-RECOVERY .prog-r-tag { color: var(--gold-bright); }
+    .cat-REFORM .prog-r-tag { color: #7EE0AE; }
+
+    .prog-info-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(242, 229, 201, 0.55);
+      background: rgba(20, 34, 51, 0.8);
+      color: var(--cream);
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .prog-info-btn:hover, .prog-info-btn:focus-visible {
+      background: var(--gold);
+      color: var(--navy-deep);
+      outline: none;
+    }
+
+    .prog-name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .prog-acronym {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 18px;
+      line-height: 1.05;
+      color: var(--cream);
+      letter-spacing: 0.05em;
+    }
+
+    .prog-cost {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--gold-bright);
+    }
+
+    .prog-role {
+      font-family: 'Spectral', serif;
+      font-size: 11.5px;
+      line-height: 1.2;
+      color: var(--cream-dark);
+      min-height: 26px;
+    }
+
+    .dial-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dial-step-btn {
+      width: 28px;
+      height: 30px;
+      border: 1.5px solid var(--gold);
+      background: var(--navy);
+      color: var(--cream);
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.12s, transform 0.08s;
+    }
+    .dial-step-btn:hover:not(:disabled) {
+      background: var(--gold);
+      color: var(--navy-deep);
+    }
+    .dial-step-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .dial-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .notch-bar {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      height: 30px;
+    }
+
+    .notch-seg {
+      border: 1px solid rgba(242, 229, 201, 0.35);
+      background: rgba(12, 21, 32, 0.7);
+      border-radius: 2px;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.14s, box-shadow 0.14s;
+    }
+    .notch-seg.active {
+      background: var(--gold-bright);
+      border-color: var(--cream);
+      box-shadow: 0 0 8px rgba(243, 202, 98, 0.65);
+    }
+    .cat-RELIEF .notch-seg.active { background: var(--orange); box-shadow: 0 0 8px rgba(214, 90, 40, 0.7); }
+    .cat-REFORM .notch-seg.active { background: var(--green-bright); box-shadow: 0 0 8px rgba(69, 166, 120, 0.7); }
+
+    /* Enact Quarter Action Column */
+    .enact-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(242, 229, 201, 0.07);
+      border: 1.5px solid var(--gold);
+      border-radius: 3px;
+      padding: 7px 8px;
+    }
+
+    .budget-readout {
+      text-align: center;
+    }
+    .budget-label {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+    }
+    .budget-num {
+      font-family: 'SpaceMono', monospace;
+      font-size: 19px;
+      color: var(--cream);
+      line-height: 1.15;
+    }
+    .budget-sub {
+      font-size: 11px;
+      color: var(--cream-dark);
+      line-height: 1.15;
+    }
+
+    #enact-btn {
+      width: 100%;
+      flex: 1;
+      min-height: 46px;
+      background: linear-gradient(180deg, var(--orange) 0%, var(--orange-dark) 100%);
+      color: var(--cream);
+      border: 2px solid var(--cream);
+      border-radius: 3px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #5E1D06, 0 5px 14px rgba(0, 0, 0, 0.5);
+      transition: transform 0.08s, filter 0.15s;
+    }
+    #enact-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+    #enact-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #5E1D06;
+    }
+    #enact-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Fullscreen Overlays (Title, Telegraph Dispatch, Tooltip, Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(10, 18, 28, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .poster-card {
+      background: linear-gradient(180deg, var(--cream) 0%, #E7D5B4 100%);
+      color: var(--navy-deep);
+      border: 4px solid var(--navy);
+      outline: 3px solid var(--gold);
+      outline-offset: -8px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+      max-width: 560px;
+      width: 100%;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 20px 24px;
+      position: relative;
+    }
+
+    .poster-kicker {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--orange-dark);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .poster-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.02;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: center;
+      color: var(--navy);
+      margin: 0 0 8px;
+      border-bottom: 3px solid var(--navy);
+      padding-bottom: 8px;
+    }
+
+    .poster-lead {
+      font-size: 15px;
+      line-height: 1.45;
+      text-align: center;
+      margin: 0 0 14px;
+      color: #1F3246;
+    }
+
+    .crisis-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .crisis-chip {
+      background: var(--navy);
+      color: var(--cream);
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 3px solid var(--orange);
+    }
+    .crisis-chip .c-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: var(--gold-bright);
+    }
+    .crisis-chip .c-lbl {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .cta-primary {
+      display: block;
+      width: 100%;
+      padding: 13px 20px;
+      min-height: 48px;
+      background: linear-gradient(180deg, var(--orange) 0%, var(--orange-dark) 100%);
+      color: var(--cream);
+      border: 2.5px solid var(--navy);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--navy);
+      transition: transform 0.08s, filter 0.15s;
+    }
+    .cta-primary:hover { filter: brightness(1.08); }
+    .cta-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--navy); }
+
+    .best-score-line {
+      text-align: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: #3A4D61;
+      margin-top: 10px;
+    }
+
+    /* Telegraph Dispatch Event Styling */
+    .dispatch-seal {
+      display: inline-block;
+      background: var(--crimson);
+      color: var(--cream);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      margin-bottom: 6px;
+    }
+    .dispatch-seal.court { background: var(--navy); border: 1px solid var(--gold); color: var(--gold-bright); }
+    .dispatch-seal.dust { background: #9E5118; }
+    .dispatch-seal.opportunity { background: var(--green); }
+
+    .dispatch-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 22px;
+      color: var(--navy);
+      margin: 0 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .dispatch-body {
+      font-size: 15px;
+      line-height: 1.45;
+      margin: 0 0 14px;
+      color: #1A2B3D;
+    }
+
+    .dispatch-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--navy);
+      color: var(--cream);
+      border: 2px solid var(--gold);
+      padding: 10px 13px;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: background 0.15s, transform 0.08s;
+    }
+    .choice-btn:hover {
+      background: #223B58;
+    }
+    .choice-btn:active {
+      transform: translateY(1px);
+    }
+    .choice-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .choice-desc {
+      font-size: 13px;
+      color: var(--cream);
+      line-height: 1.3;
+    }
+
+    /* Tooltip / Agency Dossier Modal */
+    .dossier-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 10px 0 14px;
+    }
+    .dossier-box {
+      background: rgba(20, 34, 51, 0.08);
+      border-left: 4px solid var(--navy);
+      padding: 8px 10px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .dossier-box strong {
+      font-family: 'ChakraPetch', sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    /* End-of-Term Summary */
+    .grade-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: var(--gold-bright);
+      border: 3px solid var(--gold);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 10px;
+    }
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    .summary-stat {
+      background: rgba(20, 34, 51, 0.1);
+      border: 1px solid rgba(20, 34, 51, 0.25);
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+    }
+    .summary-stat span:first-child {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #2D4054;
+    }
+
+    /* Responsive adjustments for 820px editor pane & 844x390 landscape phone */
+    @media (max-width: 920px) {
+      #ui-root { padding: 6px 8px; }
+      #top-bar { padding: 4px 8px; gap: 6px; }
+      .term-sub { display: none; }
+      .gauge-svg-wrap { height: 50px; max-width: 108px; }
+      .gauge-val { font-size: 13px; }
+      .gauge-delta { font-size: 10px; }
+      #allocator-deck {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) 124px;
+        gap: 5px;
+        padding: 6px;
+      }
+      .program-card { padding: 5px; gap: 3px; }
+      .prog-acronym { font-size: 15px; }
+      .prog-role { font-size: 10.5px; min-height: 22px; }
+      .dial-step-btn { width: 24px; height: 26px; font-size: 14px; }
+      .notch-bar { height: 26px; }
+      #enact-btn { font-size: 13px; min-height: 38px; }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact landscape phone (e.g. 844x390) */
+      #ui-root { padding: 4px 8px; }
+      #top-bar { padding: 3px 8px; }
+      .quarter-badge { font-size: 12px; padding: 2px 7px; }
+      .pill-meter { font-size: 11px; padding: 2px 6px; }
+      #ticker-banner { font-size: 12px; padding: 3px 10px; }
+      #cabinet-console { gap: 4px; }
+      #gauges-row { gap: 5px; }
+      .gauge-card { padding: 3px 6px; }
+      .gauge-svg-wrap { height: 38px; max-width: 84px; }
+      .gauge-val { font-size: 12px; }
+      .gauge-title { font-size: 10px; }
+      .prog-role { display: none; }
+      .program-card { padding: 4px 5px; gap: 3px; }
+      .dial-step-btn { width: 32px; height: 34px; }
+      .notch-bar { height: 34px; }
+      .budget-sub { display: none; }
+      .budget-num { font-size: 15px; }
+      #enact-btn { min-height: 40px; font-size: 12px; padding: 4px; }
+      .poster-card { padding: 10px 14px; max-width: 620px; }
+      .poster-title { font-size: 22px; margin-bottom: 4px; padding-bottom: 4px; }
+      .poster-lead { font-size: 12.5px; margin-bottom: 8px; line-height: 1.3; }
+      .crisis-chips { margin-bottom: 8px; }
+      .dispatch-seal { font-size: 10px; padding: 2px 8px; margin-bottom: 3px; }
+      .dispatch-title { font-size: 17px; margin-bottom: 4px; }
+      .dispatch-body { font-size: 12.5px; line-height: 1.3; margin-bottom: 8px; }
+      .dispatch-choices { gap: 5px; }
+      .choice-btn { padding: 6px 10px; }
+      .choice-title { font-size: 12.5px; }
+      .choice-desc { font-size: 11.5px; line-height: 1.2; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="ui-root"></div>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

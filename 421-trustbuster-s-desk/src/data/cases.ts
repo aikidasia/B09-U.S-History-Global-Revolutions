@@ -1,0 +1,460 @@
+import { CaseDefinition } from '../types';
+
+export const CASES: CaseDefinition[] = [
+  {
+    id: 'case_vertical_steel',
+    index: 0,
+    shortTitle: 'Vertical Integration',
+    trustName: 'Keystone Iron & Rail Trust',
+    categoryLabel: 'STEEL & RAIL MONOPOLY',
+    baseSharePct: 22,
+    monopolyThresholdPct: 75,
+    nodes: [
+      {
+        id: 'keystone_parent',
+        name: 'Keystone Iron & Rail Trust',
+        shortLabel: 'KEYSTONE TRUST',
+        role: 'Parent Holding Syndicate (Pittsburgh)',
+        kind: 'parent',
+        linkBadge: 'PARENT TRUST',
+        spriteKey: 'evidence_ledger',
+        nx: 0.5,
+        ny: 0.24,
+        tiltDeg: -1.5,
+        shareContribution: 0,
+        ledgerExcerpt:
+          'Charter #410: Controls raw iron ore extraction, freight rail corridors, and blast-furnace steel rolling under one board of trustees.',
+        ownershipClue:
+          'TARGET NODE — Connect all 3 vertically integrated supply-chain subsidiaries to this parent trust with red yarn.',
+      },
+      {
+        id: 'mesabi_ore',
+        name: 'Mesabi Ridge Ore Co.',
+        shortLabel: 'MESABI ORE MINES',
+        role: 'Upstream Raw Iron Mines',
+        kind: 'vertical',
+        linkBadge: 'VERTICAL: MINES',
+        spriteKey: 'evidence_ledger',
+        nx: 0.19,
+        ny: 0.56,
+        tiltDeg: -3.2,
+        shareContribution: 20,
+        ledgerExcerpt:
+          'Stock Ledger p. 14: 94% of voting shares held by Keystone Trustees. Refuses to sell raw hematite ore to independent foundries.',
+        ownershipClue:
+          'VERTICAL INTEGRATION — Owning raw material mines starves rival steelmakers of iron ore.',
+      },
+      {
+        id: 'allegheny_rail',
+        name: 'Allegheny Freight Lines',
+        shortLabel: 'ALLEGHENY RAIL',
+        role: 'Midstream Rail Transport',
+        kind: 'vertical',
+        linkBadge: 'VERTICAL: RAILS',
+        spriteKey: 'evidence_steel',
+        nx: 0.5,
+        ny: 0.78,
+        tiltDeg: 2.1,
+        shareContribution: 22,
+        ledgerExcerpt:
+          'Shipping Manifest #88: Secret 45% freight rebates granted solely to Keystone mills; independent builders charged triple rates.',
+        ownershipClue:
+          'VERTICAL INTEGRATION — Controlling freight railroads squeezes competitors on shipping costs.',
+      },
+      {
+        id: 'crucible_mills',
+        name: 'Crucible Foundry Works',
+        shortLabel: 'CRUCIBLE MILLS',
+        role: 'Downstream Bessemer Steel Mills',
+        kind: 'vertical',
+        linkBadge: 'VERTICAL: MILLS',
+        spriteKey: 'evidence_steel',
+        nx: 0.81,
+        ny: 0.56,
+        tiltDeg: 3.4,
+        shareContribution: 21,
+        ledgerExcerpt:
+          'Board Minutes: Crucible operates as Keystone’s exclusive finishing mill, setting city-wide girder prices with zero outside bidders.',
+        ownershipClue:
+          'VERTICAL INTEGRATION — Captive steel mills complete the mine-to-market choke hold.',
+      },
+      {
+        id: 'harbor_guild',
+        name: 'Harbor Hardware Guild',
+        shortLabel: 'HARBOR GUILD',
+        role: 'Independent Local Toolmakers',
+        kind: 'decoy',
+        linkBadge: 'INDEPENDENT',
+        spriteKey: 'evidence_ledger',
+        nx: 0.83,
+        ny: 0.24,
+        tiltDeg: -2.6,
+        shareContribution: 0,
+        ledgerExcerpt:
+          'Sworn Affidavit: Locally owned cooperative struggling to buy steel beams at inflated Keystone rates. Zero Keystone trustees on board.',
+        ownershipClue:
+          'DECOY — Independent victim of the trust! Do NOT link this card to Keystone Trust.',
+      },
+    ],
+    priceAudit: {
+      goodName: 'Structural Steel Beams (per ton)',
+      competitivePriceLabel: '$24.00',
+      monopolyPriceLabel: '$46.00',
+      competitiveBarPct: 48,
+      monopolyBarPct: 92,
+      question: 'Verify the monopoly price-fixing impact on city builders:',
+      options: [
+        {
+          id: 'opt_correct',
+          label: '92% monopoly markup ($22/ton overcharge) via captive mines & rail rebates',
+          correct: true,
+          feedback: 'Verified! Vertical integration let Keystone nearly double steel prices.',
+        },
+        {
+          id: 'opt_wrong1',
+          label: '10% seasonal freight adjustment caused by winter snowstorms',
+          correct: false,
+          feedback: 'Check the ledger bars again—$46 vs. $24 is far above 10%.',
+        },
+        {
+          id: 'opt_wrong2',
+          label: 'Competitive price drop resulting from open railroad bidding',
+          correct: false,
+          feedback: 'The monopoly price is higher than the competitive rate, not lower!',
+        },
+      ],
+    },
+    libel: {
+      title: 'Keystone Counsel Files Libel Injunction!',
+      claim:
+        '"The Daily Sentinel falsely claims Allegheny Freight Lines favors Keystone Trust! Our railroad serves all shippers equally."',
+      timeLimitSec: 18,
+      choices: [
+        {
+          id: 'lib_ok',
+          label: 'Submit Manifest #88: Secret 45% freight rebates exclusively to Keystone mills',
+          correct: true,
+        },
+        {
+          id: 'lib_bad1',
+          label: 'Cite Harbor Hardware Guild as a secret Keystone steel refinery',
+          correct: false,
+        },
+        {
+          id: 'lib_bad2',
+          label: 'Retract the railroad accusation and publish an apology',
+          correct: false,
+        },
+      ],
+    },
+    pressSabotageTimeSec: 15,
+    unlockedAct: 'SHERMAN ANTITRUST ACT (1890) ENFORCED',
+    headline: 'KEYSTONE IRON & RAIL TRUST BROKEN UP!',
+    newspaperSummary:
+      'Federal prosecutors invoked the Sherman Antitrust Act this morning after The Daily Sentinel exposed Keystone’s vertical stranglehold over iron mines, freight rails, and steel mills. Secret freight rebates have been outlawed, restoring competitive steel pricing for independent builders across the nation.',
+  },
+  {
+    id: 'case_horizontal_oil',
+    index: 1,
+    shortTitle: 'Horizontal Trust',
+    trustName: 'Apex Refining Syndicate',
+    categoryLabel: 'OIL & KEROSENE TRUST',
+    baseSharePct: 20,
+    monopolyThresholdPct: 75,
+    nodes: [
+      {
+        id: 'apex_parent',
+        name: 'Apex Refining Syndicate',
+        shortLabel: 'APEX SYNDICATE',
+        role: 'Parent Oil Trust (Cleveland)',
+        kind: 'parent',
+        linkBadge: 'PARENT TRUST',
+        spriteKey: 'evidence_oil',
+        nx: 0.5,
+        ny: 0.24,
+        tiltDeg: 1.4,
+        shareContribution: 0,
+        ledgerExcerpt:
+          'Trust Agreement #19: Uses blind holding certificates to absorb rival refineries at the exact same stage of kerosene production.',
+        ownershipClue:
+          'TARGET NODE — Connect all 3 absorbed rival refineries to Apex Syndicate with red yarn.',
+      },
+      {
+        id: 'crescent_oil',
+        name: 'Crescent Lamp Oil Co.',
+        shortLabel: 'CRESCENT OIL',
+        role: 'Acquired Competitor Refinery',
+        kind: 'horizontal',
+        linkBadge: 'HORIZONTAL: RIVAL',
+        spriteKey: 'evidence_oil',
+        nx: 0.19,
+        ny: 0.58,
+        tiltDeg: -2.8,
+        shareContribution: 22,
+        ledgerExcerpt:
+          'Buyout Deed: Purchased by Apex via predatory price wars, then kept operating under its old name to disguise market concentration.',
+        ownershipClue:
+          'HORIZONTAL INTEGRATION — Buying out direct competitors eliminates consumer choice.',
+      },
+      {
+        id: 'monarch_kerosene',
+        name: 'Monarch Kerosene Works',
+        shortLabel: 'MONARCH WORKS',
+        role: 'Secret Shell Refinery',
+        kind: 'horizontal',
+        linkBadge: 'HORIZONTAL: SHELL',
+        spriteKey: 'evidence_ledger',
+        nx: 0.5,
+        ny: 0.78,
+        tiltDeg: -1.9,
+        shareContribution: 21,
+        ledgerExcerpt:
+          'Dividend Stub #302: All quarterly profits wire directly into Apex Syndicate’s vault; identical price sheets issued every Monday.',
+        ownershipClue:
+          'HORIZONTAL INTEGRATION — A phantom competitor secretly coordinating monopoly pricing.',
+      },
+      {
+        id: 'redstar_barrel',
+        name: 'Red Star Refining & Co.',
+        shortLabel: 'RED STAR OIL',
+        role: 'Absorbed Regional Refiner',
+        kind: 'horizontal',
+        linkBadge: 'HORIZONTAL: CARTEL',
+        spriteKey: 'evidence_oil',
+        nx: 0.81,
+        ny: 0.58,
+        tiltDeg: 2.9,
+        shareContribution: 22,
+        ledgerExcerpt:
+          'Telegram Intercept: "Cut output 30% across Red Star tanks until winter lamp-oil rates hit 28 cents per gallon. —Apex Board"',
+        ownershipClue:
+          'HORIZONTAL INTEGRATION — Coordinated production cuts artificially spike household fuel prices.',
+      },
+      {
+        id: 'civic_gaslight',
+        name: 'Civic Gaslight Co-op',
+        shortLabel: 'CIVIC GASLIGHT',
+        role: 'Municipal Coal-Gas Utility',
+        kind: 'decoy',
+        linkBadge: 'INDEPENDENT',
+        spriteKey: 'evidence_ledger',
+        nx: 0.17,
+        ny: 0.24,
+        tiltDeg: 2.4,
+        shareContribution: 0,
+        ledgerExcerpt:
+          'City Charter Audit: Publicly chartered street-lamp utility owned by municipal taxpayers; no financial ties to Apex oil refineries.',
+        ownershipClue:
+          'DECOY — Independent municipal utility! Do NOT link this card to Apex Syndicate.',
+      },
+    ],
+    priceAudit: {
+      goodName: 'Household Lamp Kerosene (per gallon)',
+      competitivePriceLabel: '$0.11',
+      monopolyPriceLabel: '$0.28',
+      competitiveBarPct: 37,
+      monopolyBarPct: 93,
+      question: 'Certify how Apex’s horizontal trust inflated kerosene prices:',
+      options: [
+        {
+          id: 'opt_wrong1',
+          label: 'Lowered kerosene prices by 40% through rival refinery competition',
+          correct: false,
+          feedback: 'Look closely: monopoly prices jumped from $0.11 to $0.28 per gallon.',
+        },
+        {
+          id: 'opt_correct',
+          label: '155% price surge ($0.17/gal markup) after absorbing rival refineries & cutting supply',
+          correct: true,
+          feedback: 'Certified! Eliminating rival refineries let Apex dictate household fuel prices.',
+        },
+        {
+          id: 'opt_wrong2',
+          label: 'No measurable difference between competitive and syndicate rates',
+          correct: false,
+          feedback: 'The red monopoly bar is more than double the competitive price!',
+        },
+      ],
+    },
+    libel: {
+      title: 'Apex Syndicate Serves Emergency Libel Suit!',
+      claim:
+        '"Monarch Kerosene Works is an independent rival! The Sentinel fabricated any link between Monarch and Apex Syndicate."',
+      timeLimitSec: 17,
+      choices: [
+        {
+          id: 'lib_bad1',
+          label: 'Claim Civic Gaslight Co-op secretly owns Apex Syndicate',
+          correct: false,
+        },
+        {
+          id: 'lib_ok',
+          label: 'Present Dividend Stub #302 showing Monarch profits wiring straight to Apex vaults',
+          correct: true,
+        },
+        {
+          id: 'lib_bad2',
+          label: 'Admit the ledger was unverified rumor and settle out of court',
+          correct: false,
+        },
+      ],
+    },
+    pressSabotageTimeSec: 14,
+    unlockedAct: 'CLAYTON ANTITRUST ACT (1914) ENACTED',
+    headline: 'APEX OIL SHELL EMPIRE DISSOLVED!',
+    newspaperSummary:
+      'Congress closed the holding-company loophole by strengthening federal antitrust law after The Daily Sentinel unmasked Apex Syndicate’s phantom refineries. Interlocking directorates and secret horizontal buyouts are now banned, slashing winter kerosene bills for working families.',
+  },
+  {
+    id: 'case_labor_textile',
+    index: 2,
+    shortTitle: 'Labor & Safety Combine',
+    trustName: 'Continental Textile Combine',
+    categoryLabel: 'SWEATSHOP & PRICE CARTEL',
+    baseSharePct: 18,
+    monopolyThresholdPct: 75,
+    nodes: [
+      {
+        id: 'continental_parent',
+        name: 'Continental Textile Combine',
+        shortLabel: 'CONTINENTAL COMBINE',
+        role: 'Parent Garment Syndicate (New York)',
+        kind: 'parent',
+        linkBadge: 'PARENT TRUST',
+        spriteKey: 'evidence_textile',
+        nx: 0.5,
+        ny: 0.24,
+        tiltDeg: -1.2,
+        shareContribution: 0,
+        ledgerExcerpt:
+          'Syndicate Charter: Fixes wholesale wool & cotton coat prices while blacklisting union organizers across its tenement factories.',
+        ownershipClue:
+          'TARGET NODE — Connect all 3 abusive mills & cartel brokers to Continental Combine with red yarn.',
+      },
+      {
+        id: 'loomworks_mill4',
+        name: 'Loomworks Mill #4',
+        shortLabel: 'LOOMWORKS MILL #4',
+        role: 'Locked-Exit Weaving Factory',
+        kind: 'safety',
+        linkBadge: 'SAFETY: LOCKED EXITS',
+        spriteKey: 'evidence_textile',
+        nx: 0.19,
+        ny: 0.58,
+        tiltDeg: -2.4,
+        shareContribution: 22,
+        ledgerExcerpt:
+          'Inspector Photo & Memo: Foremen padlock stairwell doors during 14-hour shifts to stop unapproved breaks, trapping 300 workers on the 6th floor.',
+        ownershipClue:
+          'WORKPLACE SAFETY ABUSE — Documented fire-trap violation ordered by Continental managers.',
+      },
+      {
+        id: 'mercer_annex',
+        name: 'Mercer St. Garment Annex',
+        shortLabel: 'MERCER ANNEX',
+        role: 'Unregulated Overtime & Child Payroll',
+        kind: 'safety',
+        linkBadge: 'LABOR: OVERWORK',
+        spriteKey: 'evidence_ledger',
+        nx: 0.5,
+        ny: 0.78,
+        tiltDeg: 1.8,
+        shareContribution: 21,
+        ledgerExcerpt:
+          'Payroll Book #7: Employs children under 12 for 68-hour weeks at pennies an hour; fines workers for needle breaks to boost Combine margins.',
+        ownershipClue:
+          'LABOR EXPLOITATION — Secret double-payroll proves Continental profits from child labor.',
+      },
+      {
+        id: 'atlantic_brokerage',
+        name: 'Atlantic Cotton Brokerage',
+        shortLabel: 'ATLANTIC BROKERAGE',
+        role: 'Price-Fixing Wholesale Cartel',
+        kind: 'horizontal',
+        linkBadge: 'CARTEL: PRICE-FIX',
+        spriteKey: 'evidence_textile',
+        nx: 0.81,
+        ny: 0.58,
+        tiltDeg: 3.1,
+        shareContribution: 21,
+        ledgerExcerpt:
+          'Price-Floor Pact: Coordinates with Continental Combine to lock winter coat wholesale prices 70% above fair-wage union shops.',
+        ownershipClue:
+          'PRICE-FIXING CARTEL — Keeps retail prices high even while slashing worker wages.',
+      },
+      {
+        id: 'workers_mutual',
+        name: 'Garment Workers Mutual Aid',
+        shortLabel: 'WORKERS MUTUAL AID',
+        role: 'Independent Union Relief Hall',
+        kind: 'decoy',
+        linkBadge: 'UNION ALLY',
+        spriteKey: 'evidence_ledger',
+        nx: 0.83,
+        ny: 0.24,
+        tiltDeg: -2.9,
+        shareContribution: 0,
+        ledgerExcerpt:
+          'Union Ledger: Worker-funded relief society organizing for 8-hour days, unlocked fire escapes, and collective bargaining.',
+        ownershipClue:
+          'DECOY — Independent labor union fighting the Combine! Do NOT link as a trust subsidiary.',
+      },
+    ],
+    priceAudit: {
+      goodName: 'Winter Wool Overcoat (retail price)',
+      competitivePriceLabel: '$6.50',
+      monopolyPriceLabel: '$11.20',
+      competitiveBarPct: 52,
+      monopolyBarPct: 90,
+      question: 'Certify the Combine’s double squeeze on workers & consumers:',
+      options: [
+        {
+          id: 'opt_wrong1',
+          label: 'Higher coat prices went directly into worker safety upgrades & shorter hours',
+          correct: false,
+          feedback: 'The mill ledgers show locked exits and slashed wages—not safety upgrades!',
+        },
+        {
+          id: 'opt_wrong2',
+          label: 'Union relief halls fixed coat prices across the Atlantic seaboard',
+          correct: false,
+          feedback: 'Atlantic Cotton Brokerage & Continental Combine fixed the prices, not the union.',
+        },
+        {
+          id: 'opt_correct',
+          label: '72% retail markup ($4.70 overcharge) paired with 68-hour sweatshop shifts & locked exits',
+          correct: true,
+          feedback: 'Certified! The Combine exploited workers while gouging everyday shoppers.',
+        },
+      ],
+    },
+    libel: {
+      title: 'Continental Combine Demands Court Gag Order!',
+      claim:
+        '"Loomworks Mill #4 maintains exemplary safety standards! The Sentinel’s fire-hazard photographs are malicious fiction."',
+      timeLimitSec: 16,
+      choices: [
+        {
+          id: 'lib_ok',
+          label: 'Publish the Inspector Photo & Foreman Memo ordering padlocked 6th-floor exits',
+          correct: true,
+        },
+        {
+          id: 'lib_bad1',
+          label: 'Blame Garment Workers Mutual Aid for locking the factory doors',
+          correct: false,
+        },
+        {
+          id: 'lib_bad2',
+          label: 'Destroy the halftone negatives to avoid legal fees',
+          correct: false,
+        },
+      ],
+    },
+    pressSabotageTimeSec: 13,
+    unlockedAct: 'FEDERAL WORKPLACE SAFETY & LABOR CODES PASSED',
+    headline: 'SWEATSHOP COMBINE FALLS — SAFETY CODES LAW!',
+    newspaperSummary:
+      'Public outrage over The Daily Sentinel’s three-part muckraker investigation forced sweeping factory safety inspections, unlocked fire exits, child-labor restrictions, and collective-bargaining protections alongside federal antitrust enforcement. The Gilded Age trusts have met their match!',
+  },
+];

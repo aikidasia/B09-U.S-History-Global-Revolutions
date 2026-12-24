@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Ranger of Reform — 1906 Progressive Era Patrol</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --pine-dark: #1b3628;
+      --pine-mid: #2c553d;
+      --pine-light: #4a7c59;
+      --canyon-red: #b84228;
+      --canyon-rust: #942e1b;
+      --ochre-gold: #d9a043;
+      --brass: #c8963e;
+      --parchment: #f6edd9;
+      --parchment-deep: #ead9b7;
+      --ink: #221c15;
+      --ink-muted: #5a4c3b;
+      --stamp-green: #226b3a;
+      --stamp-red: #a9261d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b3628;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== TOP HUD ===== */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .hud-plate {
+      background: rgba(246, 237, 217, 0.94);
+      border: 2px solid var(--pine-dark);
+      box-shadow: 0 3px 0 rgba(27, 54, 40, 0.45), inset 0 0 0 2px rgba(200, 150, 62, 0.4);
+      border-radius: 8px;
+      padding: 6px 12px;
+      pointer-events: auto;
+    }
+
+    .pillars-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      max-width: min(74vw, 720px);
+    }
+
+    .meter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 122px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--pine-dark);
+      white-space: nowrap;
+    }
+
+    .meter-val {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: #d8c8a6;
+      border: 1px solid #6b5a42;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 70%;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .fill-health { background: #2c7a4b; }
+    .fill-forestry { background: #3f7d3a; }
+    .fill-civic { background: #2d5d8c; }
+    .fill-trust { background: #c88928; }
+    .fill-danger { background: #b83227 !important; }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--pine-dark);
+      white-space: nowrap;
+    }
+
+    .progress-pill {
+      background: var(--pine-dark);
+      color: var(--parchment);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: var(--parchment);
+      border: 2px solid var(--pine-dark);
+      color: var(--pine-dark);
+      border-radius: 8px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 10px;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(27, 54, 40, 0.45);
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* ===== BOTTOM OBJECTIVE & TOAST ===== */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #toast-banner {
+      background: rgba(27, 54, 40, 0.94);
+      color: var(--parchment);
+      border: 2px solid var(--ochre-gold);
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      max-width: min(92vw, 560px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #toast-banner.alert {
+      background: rgba(148, 46, 27, 0.96);
+      border-color: #f4d06f;
+    }
+
+    #interact-prompt {
+      pointer-events: auto;
+      background: rgba(246, 237, 217, 0.96);
+      color: var(--pine-dark);
+      border: 2px solid var(--pine-dark);
+      border-radius: 999px;
+      padding: 8px 18px;
+      min-height: 44px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ===== TITLE SCREEN OVERLAY ===== */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(18, 34, 24, 0.56);
+      pointer-events: auto;
+    }
+
+    .poster-card {
+      width: min(94vw, 660px);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--parchment);
+      border: 4px solid var(--pine-dark);
+      border-radius: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 3px var(--ochre-gold);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .poster-hero {
+      position: relative;
+      height: 150px;
+      background: url('assets/title_poster_bg.png') center 55% / cover no-repeat;
+      border-bottom: 3px solid var(--pine-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px 16px;
+    }
+
+    .poster-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(27, 54, 40, 0.42) 0%, rgba(27, 54, 40, 0.72) 100%);
+    }
+
+    .poster-kicker,
+    .poster-title,
+    .poster-sub {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+    }
+
+    .poster-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #f6df9d;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .poster-title {
+      font-size: clamp(30px, 5vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #fff8e7;
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.8);
+      line-height: 1.08;
+      margin-top: 2px;
+    }
+
+    .poster-sub {
+      font-size: 14px;
+      color: #f4e6c8;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+      margin-top: 4px;
+    }
+
+    .poster-body {
+      padding: 16px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pillar-box {
+      background: var(--parchment-deep);
+      border: 1.5px solid #9d8764;
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .pillar-box h3 {
+      margin: 0 0 3px;
+      font-size: 14px;
+      color: var(--pine-dark);
+    }
+
+    .pillar-box p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.32;
+      color: var(--ink-muted);
+    }
+
+    .controls-line {
+      background: rgba(44, 85, 61, 0.1);
+      border-left: 4px solid var(--pine-mid);
+      padding: 8px 12px;
+      font-size: 13.5px;
+      color: var(--ink);
+      border-radius: 0 6px 6px 0;
+    }
+
+    .primary-btn {
+      align-self: center;
+      background: var(--canyon-red);
+      color: #fff8ea;
+      border: 2.5px solid var(--pine-dark);
+      border-radius: 8px;
+      padding: 12px 32px;
+      min-height: 48px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--pine-dark);
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      background: #cb4c2f;
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--pine-dark);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* ===== POLICY / INSPECTION CLIPBOARD MODAL ===== */
+    #policy-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(18, 30, 22, 0.58);
+      pointer-events: auto;
+    }
+
+    .clipboard-card {
+      position: relative;
+      width: min(94vw, 560px);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--parchment);
+      border: 3px solid var(--pine-dark);
+      border-radius: 10px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52), inset 0 0 0 2px rgba(200, 150, 62, 0.45);
+      padding: 18px 22px 20px;
+    }
+
+    .clipboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid var(--pine-dark);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .district-tag {
+      display: inline-block;
+      background: var(--pine-dark);
+      color: #f6df9d;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 4px;
+    }
+
+    .case-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: var(--pine-dark);
+      line-height: 1.18;
+    }
+
+    .evidence-box {
+      background: #efe3c6;
+      border: 1.5px dashed #8a7352;
+      border-radius: 6px;
+      padding: 10px 13px;
+      margin-bottom: 14px;
+      font-size: 14.5px;
+      line-height: 1.42;
+    }
+
+    .evidence-row {
+      margin: 4px 0;
+    }
+
+    .evidence-label {
+      font-weight: 700;
+      color: var(--pine-dark);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .stamp-btn {
+      flex: 1 1 140px;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 7px;
+      border: 2.5px solid var(--pine-dark);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      color: #fff9ec;
+      box-shadow: 0 3px 0 rgba(27, 54, 40, 0.5);
+      transition: transform 0.08s ease;
+    }
+
+    .stamp-btn:active {
+      transform: translateY(2px);
+    }
+
+    .btn-green { background: var(--stamp-green); }
+    .btn-red { background: var(--stamp-red); }
+    .btn-blue { background: #265985; }
+    .btn-ochre { background: #9b6b1e; }
+
+    .close-small {
+      background: transparent;
+      border: 1.5px solid var(--ink-muted);
+      color: var(--ink-muted);
+      border-radius: 6px;
+      min-width: 36px;
+      min-height: 36px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #ink-stamp-fx {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-12deg) scale(1.6);
+      border: 5px solid var(--stamp-green);
+      color: var(--stamp-green);
+      background: rgba(246, 237, 217, 0.92);
+      padding: 8px 20px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border-radius: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.16s cubic-bezier(0.2, 1.4, 0.3, 1), opacity 0.16s ease;
+    }
+
+    #ink-stamp-fx.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(-10deg) scale(1);
+    }
+
+    #ink-stamp-fx.stamp-red {
+      border-color: var(--stamp-red);
+      color: var(--stamp-red);
+    }
+
+    /* ===== END / RECALL OVERLAY ===== */
+    #end-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(18, 30, 22, 0.68);
+      pointer-events: auto;
+    }
+
+    .end-card {
+      width: min(92vw, 520px);
+      background: var(--parchment);
+      border: 4px solid var(--pine-dark);
+      border-radius: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 3px var(--ochre-gold);
+      padding: 20px 24px 22px;
+      text-align: center;
+    }
+
+    .end-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--canyon-red);
+      margin: 0;
+    }
+
+    .end-title {
+      margin: 4px 0 8px;
+      font-size: 32px;
+      color: var(--pine-dark);
+    }
+
+    .end-summary {
+      margin: 0 0 14px;
+      font-size: 15px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .stat-chip {
+      background: var(--parchment-deep);
+      border: 1.5px solid #9d8764;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--pine-dark);
+    }
+
+    @media (max-width: 860px) {
+      .pillars-strip {
+        gap: 8px;
+      }
+      .meter-item {
+        min-width: 88px;
+      }
+      .poster-hero {
+        height: 112px;
+      }
+      .pillar-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .poster-body {
+        padding: 12px 14px 14px;
+        gap: 10px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      .hud-plate {
+        padding: 4px 8px;
+      }
+      .meter-item {
+        min-width: 82px;
+      }
+      .meter-header {
+        font-size: 11.5px;
+      }
+      .meter-track {
+        height: 7px;
+      }
+      .poster-hero {
+        height: 84px;
+      }
+      .poster-body {
+        padding: 10px 14px;
+        gap: 8px;
+      }
+      .pillar-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD (visible while playing) -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-plate pillars-strip" aria-label="Progressive Reform Pillars">
+        <div class="meter-item">
+          <div class="meter-header"><span>Public Health</span><span id="val-health" class="meter-val">75%</span></div>
+          <div class="meter-track"><div id="bar-health" class="meter-fill fill-health"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-header"><span>Forestry</span><span id="val-forestry" class="meter-val">75%</span></div>
+          <div class="meter-track"><div id="bar-forestry" class="meter-fill fill-forestry"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-header"><span>Civic Reform</span><span id="val-civic" class="meter-val">75%</span></div>
+          <div class="meter-track"><div id="bar-civic" class="meter-fill fill-civic"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-header"><span>Public Trust</span><span id="val-trust" class="meter-val">80%</span></div>
+          <div class="meter-track"><div id="bar-trust" class="meter-fill fill-trust"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-plate progress-badge">
+          <span id="val-stamps">Reforms: 0 / 10</span>
+          <span id="val-score" class="progress-pill">Score: 0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound">SFX</button>
+      </div>
+    </div>
+
+    <!-- Bottom Toast + Contextual Interact Button -->
+    <div id="hud-bottom" class="hidden">
+      <div id="toast-banner" role="status" aria-live="polite"></div>
+      <button id="interact-prompt" class="hidden" type="button"></button>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="poster-card">
+      <div class="poster-hero">
+        <p class="poster-kicker">United States Reform Service • 1906</p>
+        <h1 class="poster-title">RANGER OF REFORM</h1>
+        <p class="poster-sub">Public-Health Inspector &amp; Conservation Planner</p>
+      </div>
+      <div class="poster-body">
+        <div class="pillar-grid">
+          <div class="pillar-box">
+            <h3>1. Pure Food &amp; Drug</h3>
+            <p>Inspect west factory crates. Condemn adulterated tonics &amp; approve pure goods.</p>
+          </div>
+          <div class="pillar-box">
+            <h3>2. Forestry &amp; Parks</h3>
+            <p>Dodge falling timber in the east valley. Protect watersheds &amp; zone timber stands.</p>
+          </div>
+          <div class="pillar-box">
+            <h3>3. Civic Democracy</h3>
+            <p>At Town Hall, enact Initiative, Referendum &amp; Recall charters against baron trusts.</p>
+          </div>
+        </div>
+        <div id="controls-copy" class="controls-line">
+          <strong>Controls:</strong> Move with <strong>WASD / Arrows</strong> (or click/tap ground). Press <strong>E / Space</strong> (or tap marker) near glowing stations to inspect. Complete <strong>10 reforms</strong> before Public Trust collapses!
+        </div>
+        <button id="btn-start" class="primary-btn" type="button" disabled>LOADING PATROL...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inspection / Policy Modal -->
+  <div id="policy-modal" class="hidden" role="dialog" aria-modal="true">
+    <div class="clipboard-card">
+      <div class="clipboard-header">
+        <span id="modal-district" class="district-tag">PURE FOOD &amp; DRUG</span>
+        <button id="modal-close" class="close-small" type="button" aria-label="Close">✕</button>
+      </div>
+      <h2 id="modal-title" class="case-title">Inspection Dossier</h2>
+      <div id="modal-evidence" class="evidence-box"></div>
+      <div id="modal-actions" class="action-row"></div>
+      <div id="ink-stamp-fx">APPROVED</div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Overlay -->
+  <div id="end-overlay" class="hidden" role="dialog" aria-modal="true">
+    <div class="end-card">
+      <p id="end-kicker" class="end-kicker">THE PROGRESSIVE GAZETTE • EXTRA EDITION</p>
+      <h2 id="end-title" class="end-title">PROGRESSIVE TRIUMPH!</h2>
+      <p id="end-summary" class="end-summary"></p>
+      <div id="end-stats" class="end-stats"></div>
+      <button id="btn-restart" class="primary-btn" type="button">PATROL AGAIN</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
