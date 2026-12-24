@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Lunar Orbit Director</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060b13;
+      --panel-bg: rgba(8, 16, 28, 0.90);
+      --panel-solid: #0a1422;
+      --panel-border: rgba(51, 255, 102, 0.34);
+      --panel-border-strong: rgba(51, 255, 102, 0.72);
+      --phosphor: #33ff66;
+      --phosphor-dim: #1d9e42;
+      --phosphor-soft: rgba(51, 255, 102, 0.12);
+      --amber: #ffb833;
+      --amber-soft: rgba(255, 184, 51, 0.14);
+      --danger: #ff4d4d;
+      --danger-soft: rgba(255, 77, 77, 0.16);
+      --ink: #e8f5ec;
+      --ink-muted: #8ea99a;
+      --blueprint: #c8e6ff;
+      --font-display: 'ChakraPetch', 'SpaceMono', monospace;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root: pointer-events none except interactive children */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Telemetry Header */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(51, 255, 102, 0.06);
+      padding: 7px 12px;
+      border-radius: 4px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--phosphor);
+      text-shadow: 0 0 8px rgba(51, 255, 102, 0.35);
+    }
+
+    .hud-value.amber {
+      color: var(--amber);
+      text-shadow: 0 0 8px rgba(255, 184, 51, 0.35);
+    }
+
+    .hud-value.danger {
+      color: var(--danger);
+      text-shadow: 0 0 8px rgba(255, 77, 77, 0.45);
+    }
+
+    .hud-value.white {
+      color: #ffffff;
+      text-shadow: none;
+    }
+
+    .timeline-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 150px;
+      gap: 3px;
+    }
+
+    .timeline-bar {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(51, 255, 102, 0.35);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .timeline-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--phosphor), var(--amber));
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Retro NASA Buttons */
+    .btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid var(--panel-border-strong);
+      background: rgba(12, 28, 36, 0.92);
+      color: var(--phosphor);
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(51, 255, 102, 0.18);
+      box-shadow: 0 0 12px rgba(51, 255, 102, 0.25);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--phosphor);
+      color: #04130a;
+      border-color: #7dff9d;
+      box-shadow: 0 0 16px rgba(51, 255, 102, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #62ff88;
+      box-shadow: 0 0 22px rgba(51, 255, 102, 0.55);
+    }
+
+    .btn-amber {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(40, 28, 8, 0.88);
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(255, 184, 51, 0.22);
+    }
+
+    .btn-danger {
+      border-color: var(--danger);
+      color: #ff9c9c;
+      background: rgba(46, 12, 14, 0.90);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(255, 77, 77, 0.24);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      min-height: 34px;
+    }
+
+    /* Bottom Planning Console */
+    #bottom-console {
+      display: grid;
+      grid-template-columns: minmax(250px, 1.05fr) minmax(300px, 1.35fr) minmax(210px, 0.85fr);
+      gap: 10px;
+      align-items: stretch;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .console-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.72), inset 0 0 14px rgba(51, 255, 102, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(51, 255, 102, 0.2);
+      padding-bottom: 5px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--phosphor);
+      text-transform: uppercase;
+    }
+
+    .director-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .director-portrait {
+      width: 62px;
+      height: 62px;
+      border-radius: 4px;
+      border: 1px solid var(--panel-border-strong);
+      background: #0d1a28;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .mission-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .mission-desc {
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .req-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .req-pill {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink-muted);
+    }
+
+    .req-pill.met {
+      border-color: var(--phosphor-dim);
+      background: var(--phosphor-soft);
+      color: var(--phosphor);
+    }
+
+    .req-pill.warn {
+      border-color: rgba(255, 184, 51, 0.55);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    /* R&D Pillar Rows */
+    .rd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rd-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(51, 255, 102, 0.16);
+      padding: 5px 8px;
+      border-radius: 3px;
+    }
+
+    .rd-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rd-name-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .rd-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+    }
+
+    .rd-lvl {
+      font-size: 11px;
+      color: var(--phosphor);
+    }
+
+    .rd-pips {
+      display: flex;
+      gap: 4px;
+    }
+
+    .rd-pip {
+      flex: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 1px;
+    }
+
+    .rd-pip.filled {
+      background: var(--phosphor);
+      box-shadow: 0 0 6px rgba(51, 255, 102, 0.45);
+    }
+
+    .rd-pip.pending {
+      background: var(--amber);
+    }
+
+    .rd-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-step {
+      min-width: 34px;
+      min-height: 32px;
+      padding: 0 8px;
+      font-size: 13px;
+    }
+
+    /* Launch Readiness Column */
+    .launch-card {
+      justify-content: space-between;
+    }
+
+    .reliability-box {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      background: rgba(51, 255, 102, 0.07);
+      border: 1px solid rgba(51, 255, 102, 0.28);
+      padding: 6px 10px;
+      border-radius: 3px;
+    }
+
+    .reliability-val {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--phosphor);
+    }
+
+    .launch-meta {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .launch-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Live Launch Telemetry Strip */
+    #launch-strip {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 4px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 0 24px rgba(51, 255, 102, 0.16);
+    }
+
+    .telem-metrics {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .telem-phase {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+    }
+
+    /* Modals & Title Overlay */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(4, 9, 16, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .title-backdrop {
+      background: radial-gradient(circle at 50% 45%, rgba(7, 18, 30, 0.42), rgba(4, 9, 16, 0.84));
+      backdrop-filter: none;
+    }
+
+    .modal-panel {
+      background: var(--panel-solid);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 6px;
+      max-width: 780px;
+      width: 100%;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.85), 0 0 28px rgba(51, 255, 102, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-panel.amber-border {
+      border-color: var(--amber);
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.85), 0 0 28px rgba(255, 184, 51, 0.2);
+    }
+
+    .title-panel {
+      max-width: 620px;
+      text-align: center;
+      align-items: center;
+      background: rgba(7, 15, 25, 0.88);
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .game-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.05;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      margin: 0;
+      text-shadow: 0 0 22px rgba(51, 255, 102, 0.4);
+    }
+
+    .title-sub {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+      margin: 0;
+      max-width: 520px;
+    }
+
+    .title-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .badge-chip {
+      font-size: 11px;
+      padding: 4px 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--phosphor-soft);
+      color: var(--phosphor);
+      border-radius: 3px;
+    }
+
+    /* Architecture Selection Grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .arch-card {
+      background: rgba(14, 26, 40, 0.9);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .arch-card.recommended {
+      border-color: var(--phosphor);
+      box-shadow: inset 0 0 16px rgba(51, 255, 102, 0.12);
+    }
+
+    .arch-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .arch-tag {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: var(--phosphor-soft);
+      color: var(--phosphor);
+      margin-top: 4px;
+    }
+
+    .arch-stats {
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .arch-desc {
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+
+    /* Setback Choice Grid */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .choice-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .choice-box.risky {
+      border-color: rgba(255, 77, 77, 0.55);
+      background: var(--danger-soft);
+    }
+
+    /* Spin-off Grid */
+    .spinoff-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .spinoff-item {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .spinoff-item.unlocked {
+      border-color: var(--phosphor-dim);
+      background: rgba(51, 255, 102, 0.08);
+    }
+
+    .spinoff-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spinoff-status {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--ink-muted);
+    }
+
+    .spinoff-item.unlocked .spinoff-status {
+      background: var(--phosphor);
+      color: #04130a;
+      font-weight: 700;
+    }
+
+    .spinoff-note {
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+
+    /* Toast notification */
+    #toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: rgba(8, 22, 16, 0.94);
+      border: 1px solid var(--phosphor);
+      color: var(--phosphor);
+      padding: 7px 16px;
+      border-radius: 4px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Responsive adjustments for editor pane (~820px) and phone landscape (844x390) */
+    @media (max-width: 920px) {
+      #bottom-console {
+        grid-template-columns: 1fr 1fr;
+      }
+      .launch-card {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .launch-actions {
+        flex-direction: row;
+      }
+      .arch-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 4px 8px;
+      }
+      #top-hud {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .hud-value {
+        font-size: 13px;
+      }
+      .hud-label {
+        font-size: 9px;
+      }
+      #bottom-console {
+        grid-template-columns: 1fr 1.35fr 0.9fr;
+        gap: 6px;
+      }
+      .console-card {
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      .director-portrait {
+        width: 44px;
+        height: 44px;
+      }
+      .mission-title {
+        font-size: 13px;
+      }
+      .mission-desc {
+        display: none;
+      }
+      .rd-row {
+        padding: 3px 6px;
+      }
+      .btn {
+        min-height: 32px;
+        padding: 4px 10px;
+        font-size: 11px;
+      }
+      .reliability-val {
+        font-size: 18px;
+      }
+      .launch-card {
+        grid-column: auto;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .launch-actions {
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #bottom-console {
+        grid-template-columns: 1fr;
+      }
+      .choice-grid, .spinoff-grid {
+        grid-template-columns: 1fr;
+      }
+      .timeline-wrap {
+        min-width: 110px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top Telemetry Bar -->
+    <header id="top-hud" class="interactive hidden">
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">Program Clock</span>
+          <span id="hud-date" class="hud-value">MAY 1961</span>
+        </div>
+        <div class="timeline-wrap">
+          <div style="display:flex;justify-content:space-between;gap:12px;font-size:10px;color:var(--ink-muted);white-space:nowrap;">
+            <span>DEADLINE: DEC 1969</span>
+            <span id="hud-months-left" style="color:var(--amber);">103 MO</span>
+          </div>
+          <div class="timeline-bar"><div id="hud-timeline-fill" class="timeline-fill"></div></div>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Phase</span>
+          <span id="hud-phase" class="hud-value white">MERCURY</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Budget</span>
+          <span id="hud-budget" class="hud-value amber">$120M</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-spinoffs" class="btn btn-sm" type="button">SPIN-OFFS (0/6)</button>
+        <button id="btn-mute" class="btn btn-sm" type="button" aria-label="Toggle audio">AUDIO ON</button>
+      </div>
+    </header>
+
+    <!-- Bottom Planning Console -->
+    <section id="bottom-console" class="interactive hidden">
+      <!-- Column 1: Director & Current Mission -->
+      <div class="console-card">
+        <div class="card-header">
+          <span>FLIGHT DIRECTOR BRIEF</span>
+          <span id="mission-step-badge">MISSION 1 / 6</span>
+        </div>
+        <div class="director-row">
+          <img class="director-portrait" src="assets/sprites/director.png" alt="1960s NASA Flight Program Director">
+          <div>
+            <div id="mission-name" class="mission-title">Mercury-Redstone 3</div>
+            <div id="mission-desc" class="mission-desc">Suborbital human flight proving capsule systems and thermal re-entry.</div>
+          </div>
+        </div>
+        <div id="mission-reqs" class="req-row"></div>
+        <div id="arch-summary" class="req-row hidden"></div>
+      </div>
+
+      <!-- Column 2: R&D Budget Allocation -->
+      <div class="console-card">
+        <div class="card-header">
+          <span>R&amp;D BUDGET ALLOCATION</span>
+          <span id="rd-cost-hint">$40M / LEVEL</span>
+        </div>
+        <div id="rd-list" class="rd-list"></div>
+      </div>
+
+      <!-- Column 3: Launch Readiness & Actions -->
+      <div class="console-card launch-card">
+        <div class="card-header">
+          <span>LAUNCH CONTROL</span>
+          <span id="launch-duration-badge">+4 MO</span>
+        </div>
+        <div class="reliability-box">
+          <span class="hud-label">MISSION RELIABILITY</span>
+          <span id="reliability-val" class="reliability-val">78%</span>
+        </div>
+        <div id="launch-meta" class="launch-meta">
+          Gemini Docking: Pending<br>
+          Safety Strikes: 0 / 2
+        </div>
+        <div class="launch-actions">
+          <button id="btn-launch" class="btn btn-primary" type="button">LAUNCH MISSION</button>
+          <button id="btn-research-q" class="btn btn-amber btn-sm" type="button">FUND QUARTER (+3 MO / +$80M)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Launch Telemetry Strip -->
+    <section id="launch-strip" class="interactive hidden">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <span class="hud-label">LIVE FLIGHT TELEMETRY</span>
+        <span id="telem-phase" class="telem-phase">T+00:00 IGNITION SEQUENCE START</span>
+      </div>
+      <div class="telem-metrics">
+        <div class="hud-stat">
+          <span class="hud-label">ALTITUDE</span>
+          <span id="telem-alt" class="hud-value">0 km</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">VELOCITY</span>
+          <span id="telem-vel" class="hud-value">0 m/s</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">DOWNRANGE</span>
+          <span id="telem-rng" class="hud-value">0 km</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">STATUS</span>
+          <span id="telem-status" class="hud-value">NOMINAL</span>
+        </div>
+      </div>
+      <button id="btn-fast-forward" class="btn btn-sm" type="button">FAST FORWARD »</button>
+    </section>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="hidden"></div>
+
+  <!-- Title Overlay -->
+  <div id="modal-title" class="overlay-backdrop title-backdrop">
+    <div class="modal-panel title-panel">
+      <div class="eyebrow">HOUSTON FLIGHT OPERATIONS • MAY 1961 – DEC 1969</div>
+      <h1 class="game-title">LUNAR ORBIT DIRECTOR</h1>
+      <p class="title-sub">
+        Command NASA's race to the Moon. Sequence Mercury, Gemini, and Apollo milestones, choose the lunar mission architecture, allocate R&amp;D across heat shields, guidance computers, and crew safety—and land Apollo 11 before the decade closes.
+      </p>
+      <div class="title-badges">
+        <span class="badge-chip">MERCURY → GEMINI → APOLLO 11</span>
+        <span class="badge-chip">LOR / EOR / DIRECT ASCENT</span>
+        <span class="badge-chip">CIVILIAN SPIN-OFF TRACKER</span>
+      </div>
+      <div id="title-best-record" class="hud-label" style="color:var(--amber);"></div>
+      <button id="btn-start-game" class="btn btn-primary" type="button" style="min-width:220px;min-height:46px;font-size:15px;">
+        START PROGRAM
+      </button>
+    </div>
+  </div>
+
+  <!-- Architecture Selection Modal -->
+  <div id="modal-arch" class="overlay-backdrop hidden">
+    <div class="modal-panel">
+      <div class="eyebrow">APOLLO PROGRAM ARCHITECTURE DECISION</div>
+      <h2 style="margin:0;font-family:var(--font-display);font-size:22px;color:#fff;">
+        SELECT LUNAR MISSION ARCHITECTURE
+      </h2>
+      <p style="margin:0;font-size:12px;color:var(--ink-muted);line-height:1.45;">
+        Gemini orbital docking is complete! Choose how Apollo will reach the lunar surface. Your architecture locks in rocket payload mass, development months, R&amp;D cost, and lunar mission reliability.
+      </p>
+      <div id="arch-grid" class="arch-grid"></div>
+    </div>
+  </div>
+
+  <!-- Technical Setback & Safety Review Modal -->
+  <div id="modal-setback" class="overlay-backdrop hidden">
+    <div class="modal-panel amber-border">
+      <div class="eyebrow" style="color:var(--danger);">PRE-LAUNCH TELEMETRY ANOMALY DETECTED</div>
+      <h2 id="setback-title" style="margin:0;font-family:var(--font-display);font-size:22px;color:var(--amber);">
+        TECHNICAL SETBACK
+      </h2>
+      <p id="setback-desc" style="margin:0;font-size:13px;color:var(--ink);line-height:1.5;"></p>
+      <div class="choice-grid">
+        <div class="choice-box">
+          <div>
+            <div style="font-family:var(--font-display);font-size:15px;color:var(--phosphor);">RUN FULL SAFETY REVIEW</div>
+            <p id="setback-safe-info" style="font-size:12px;color:var(--ink-muted);line-height:1.45;margin:6px 0 0;"></p>
+          </div>
+          <button id="btn-safety-review" class="btn btn-primary" type="button">RUN SAFETY REVIEW</button>
+        </div>
+        <div class="choice-box risky">
+          <div>
+            <div style="font-family:var(--font-display);font-size:15px;color:#ff8a8a;">SKIP TEST &amp; PUSH LAUNCH</div>
+            <p id="setback-risk-info" style="font-size:12px;color:var(--ink);line-height:1.45;margin:6px 0 0;"></p>
+          </div>
+          <button id="btn-skip-safety" class="btn btn-danger" type="button">SKIP TEST &amp; LAUNCH</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Debrief Modal -->
+  <div id="modal-debrief" class="overlay-backdrop hidden">
+    <div class="modal-panel" style="max-width:600px;">
+      <div id="debrief-eyebrow" class="eyebrow">MISSION TELEMETRY REPORT</div>
+      <h2 id="debrief-title" style="margin:0;font-family:var(--font-display);font-size:24px;color:var(--phosphor);">
+        MISSION SUCCESS
+      </h2>
+      <p id="debrief-summary" style="margin:0;font-size:13px;color:var(--ink);line-height:1.5;"></p>
+      <div id="debrief-stats" class="req-row"></div>
+      <div id="debrief-spinoffs" class="hidden" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btn-debrief-continue" class="btn btn-primary" type="button">CONTINUE PROGRAM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spin-off Tracker Modal -->
+  <div id="modal-spinoffs" class="overlay-backdrop hidden">
+    <div class="modal-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div class="eyebrow">NASA TECHNOLOGY TRANSFER</div>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:22px;color:#fff;">CIVILIAN SPIN-OFF TRACKER</h2>
+        </div>
+        <button id="btn-close-spinoffs" class="btn btn-sm" type="button">CLOSE</button>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--ink-muted);line-height:1.45;">
+        Spaceflight R&amp;D investments in heat shields, guidance computers, and crew safety reviews produced breakthroughs that transformed everyday civilian life.
+      </p>
+      <div id="spinoff-grid" class="spinoff-grid"></div>
+    </div>
+  </div>
+
+  <!-- Victory / Game Over Modal -->
+  <div id="modal-end" class="overlay-backdrop hidden">
+    <div class="modal-panel title-panel" style="max-width:640px;">
+      <div id="end-eyebrow" class="eyebrow">PROGRAM CONCLUSION</div>
+      <h2 id="end-title" class="game-title" style="font-size:32px;">THE EAGLE HAS LANDED</h2>
+      <p id="end-summary" class="title-sub"></p>
+      <div id="end-metrics" class="title-badges"></div>
+      <button id="btn-restart" class="btn btn-primary" type="button" style="min-width:220px;min-height:44px;">
+        NEW PROGRAM (1961)
+      </button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

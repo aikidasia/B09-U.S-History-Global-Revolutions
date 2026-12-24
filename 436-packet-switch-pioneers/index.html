@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Packet Switch Pioneers</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: #060a10;
+      --panel-bg: rgba(9, 15, 24, 0.88);
+      --panel-border: rgba(34, 230, 255, 0.34);
+      --amber: #ffb020;
+      --amber-glow: rgba(255, 176, 32, 0.45);
+      --cyan: #22e6ff;
+      --cyan-glow: rgba(34, 230, 255, 0.42);
+      --danger: #ff5630;
+      --ok: #38e896;
+      --text-main: #e6f4fa;
+      --text-dim: #8aa5b8;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Subtle CRT scanline sheen */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.11) 3px
+      );
+      opacity: 0.45;
+    }
+
+    /* HUD Layer */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top Telemetry Strip */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .telemetry-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .stat-chip {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 78px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55), inset 0 0 12px rgba(34, 230, 255, 0.06);
+    }
+
+    .stat-chip.year-chip {
+      border-color: rgba(255, 176, 32, 0.55);
+      min-width: 88px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--cyan);
+      line-height: 1.15;
+    }
+
+    .year-chip .stat-value {
+      color: var(--amber);
+      text-shadow: 0 0 8px var(--amber-glow);
+    }
+
+    .uptime-bar-wrap {
+      width: 88px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      margin-top: 3px;
+      overflow: hidden;
+    }
+
+    .uptime-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--ok);
+      transition: width 0.2s linear, background-color 0.25s ease;
+    }
+
+    /* Era & Action Cluster */
+    .right-top-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .era-pill {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 176, 32, 0.42);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      color: var(--amber);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: 240px;
+    }
+
+    .era-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+
+    .era-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .tcp-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 8px 12px;
+      min-height: 40px;
+      border-radius: 6px;
+      border: 1px solid var(--amber);
+      background: linear-gradient(180deg, rgba(255, 176, 32, 0.25), rgba(255, 130, 16, 0.18));
+      color: #fff3d6;
+      cursor: pointer;
+      box-shadow: 0 0 14px var(--amber-glow);
+      animation: pulse-tcp 1.4s infinite ease-in-out;
+    }
+
+    .tcp-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+      animation: none;
+      box-shadow: none;
+      border-color: var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-dim);
+    }
+
+    @keyframes pulse-tcp {
+      0%, 100% { box-shadow: 0 0 10px var(--amber-glow); transform: scale(1); }
+      50% { box-shadow: 0 0 22px rgba(255, 176, 32, 0.85); transform: scale(1.03); }
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-glow);
+      outline: none;
+    }
+
+    /* Middle Layer: Alert Ticker & CRT Oscilloscope */
+    .mid-layer {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 8px 0;
+      pointer-events: none;
+      min-height: 0;
+    }
+
+    .ticker-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: rgba(8, 14, 22, 0.86);
+      border-left: 3px solid var(--cyan);
+      border-top: 1px solid rgba(34, 230, 255, 0.25);
+      border-right: 1px solid rgba(34, 230, 255, 0.25);
+      border-bottom: 1px solid rgba(34, 230, 255, 0.25);
+      border-radius: 0 6px 6px 0;
+      padding: 6px 11px;
+      max-width: 390px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--text-main);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.2s ease;
+    }
+
+    .ticker-box.warn {
+      border-left-color: var(--amber);
+    }
+
+    .ticker-box.alert {
+      border-left-color: var(--danger);
+    }
+
+    .ticker-tag {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      line-height: 1.1;
+    }
+
+    .ticker-box.warn .ticker-tag { color: var(--amber); }
+    .ticker-box.alert .ticker-tag { color: var(--danger); }
+
+    /* CRT Oscilloscope Panel */
+    .scope-panel {
+      pointer-events: auto;
+      width: 214px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(34, 230, 255, 0.42);
+      border-radius: 8px;
+      padding: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(34, 230, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .scope-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--cyan);
+      letter-spacing: 0.07em;
+    }
+
+    .scope-target {
+      color: var(--amber);
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 115px;
+    }
+
+    #scope-canvas {
+      width: 100%;
+      height: 68px;
+      border-radius: 4px;
+      border: 1px solid rgba(34, 230, 255, 0.35);
+      background: #041116;
+      display: block;
+    }
+
+    .scope-metrics {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .scope-metrics b {
+      color: var(--text-main);
+    }
+
+    /* Bottom Engineer's Tool Dock */
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .tool-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(7, 12, 20, 0.92);
+      border: 1px solid rgba(34, 230, 255, 0.38);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.72), inset 0 0 14px rgba(34, 230, 255, 0.06);
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      min-height: 46px;
+      min-width: 118px;
+      border-radius: 7px;
+      border: 1px solid rgba(138, 165, 184, 0.28);
+      background: rgba(15, 24, 38, 0.85);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      overflow: hidden;
+    }
+
+    .tool-btn:hover {
+      border-color: rgba(34, 230, 255, 0.65);
+    }
+
+    .tool-btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 230, 255, 0.15);
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    .tool-btn.active.amber-tool {
+      border-color: var(--amber);
+      background: rgba(255, 176, 32, 0.16);
+      box-shadow: 0 0 14px var(--amber-glow);
+    }
+
+    .tool-icon {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .tool-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      line-height: 1.15;
+    }
+
+    .tool-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .tool-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .tool-key {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 9px;
+      color: var(--text-dim);
+      opacity: 0.8;
+    }
+
+    .tool-cd-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--amber);
+      transition: width 0.12s linear;
+    }
+
+    .hint-pill {
+      pointer-events: none;
+      background: rgba(7, 12, 20, 0.82);
+      border: 1px solid rgba(34, 230, 255, 0.25);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--text-dim);
+      max-width: 240px;
+      line-height: 1.3;
+    }
+
+    /* Fullscreen Modal Overlays (Title / Victory / Collapse) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 45%, rgba(6, 14, 24, 0.56), rgba(4, 8, 14, 0.84));
+      pointer-events: auto;
+    }
+
+    .terminal-card {
+      width: min(560px, 94vw);
+      background: rgba(8, 14, 23, 0.94);
+      border: 1px solid rgba(34, 230, 255, 0.5);
+      border-radius: 12px;
+      padding: 24px 26px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78), 0 0 32px rgba(34, 230, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .terminal-card.amber-frame {
+      border-color: rgba(255, 176, 32, 0.65);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78), 0 0 36px rgba(255, 176, 32, 0.2);
+    }
+
+    .terminal-card.danger-frame {
+      border-color: rgba(255, 86, 48, 0.65);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78), 0 0 36px rgba(255, 86, 48, 0.22);
+    }
+
+    .card-kicker {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4.6vw, 44px);
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      text-shadow: 0 0 18px var(--cyan-glow);
+    }
+
+    .amber-frame .card-title {
+      color: var(--amber);
+      text-shadow: 0 0 18px var(--amber-glow);
+    }
+
+    .danger-frame .card-title {
+      color: var(--danger);
+      text-shadow: 0 0 18px rgba(255, 86, 48, 0.45);
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .brief-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: left;
+    }
+
+    .brief-item {
+      background: rgba(14, 24, 38, 0.85);
+      border: 1px solid rgba(34, 230, 255, 0.22);
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-dim);
+    }
+
+    .brief-item b {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--amber);
+      margin-bottom: 2px;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .primary-cta {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 12px 28px;
+      min-height: 48px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: linear-gradient(180deg, rgba(34, 230, 255, 0.28), rgba(14, 130, 170, 0.34));
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 22px var(--cyan-glow);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 30px rgba(34, 230, 255, 0.72);
+      outline: none;
+    }
+
+    .secondary-cta {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 11px 20px;
+      min-height: 48px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 176, 32, 0.55);
+      background: rgba(255, 176, 32, 0.14);
+      color: var(--amber);
+      cursor: pointer;
+    }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .summary-cell {
+      background: rgba(14, 24, 38, 0.85);
+      border: 1px solid rgba(34, 230, 255, 0.24);
+      border-radius: 6px;
+      padding: 8px;
+    }
+
+    .summary-cell span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .summary-cell strong {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--cyan);
+    }
+
+    /* Responsive adjustments for editor pane (~820px) and phone landscape (844x390) */
+    @media (max-width: 900px) {
+      .scope-panel { width: 172px; padding: 6px; }
+      #scope-canvas { height: 50px; }
+      .hint-pill { display: none; }
+      .era-pill { max-width: 175px; }
+      .tool-btn { min-width: 96px; padding: 5px 8px; }
+      .tool-name { font-size: 12px; }
+    }
+
+    @media (max-height: 460px) {
+      #hud-root { padding: 5px 8px; }
+      .top-bar { flex-wrap: nowrap; gap: 5px; }
+      .telemetry-cluster, .right-top-cluster { flex-wrap: nowrap; gap: 5px; }
+      .stat-chip { padding: 3px 6px; min-width: 54px; }
+      .stat-chip.year-chip { min-width: 58px; }
+      .stat-label { font-size: 9px; }
+      .stat-value { font-size: 14px; }
+      .uptime-bar-wrap { width: 52px; }
+      .era-pill { padding: 3px 7px; max-width: 145px; }
+      .era-name { font-size: 11px; }
+      .era-sub { display: none; }
+      .tcp-btn { padding: 5px 8px; min-height: 34px; font-size: 11px; }
+      .icon-btn { width: 34px; height: 34px; font-size: 12px; }
+      .scope-panel { width: 152px; padding: 5px; }
+      #scope-canvas { height: 40px; }
+      .ticker-box { max-width: 280px; font-size: 10px; padding: 4px 8px; }
+      .tool-dock { padding: 4px 6px; gap: 5px; }
+      .tool-btn { min-height: 44px; min-width: 84px; padding: 4px 7px; gap: 5px; }
+      .tool-icon { width: 24px; height: 24px; }
+      .tool-sub, .tool-key { display: none; }
+      .terminal-card { padding: 14px 16px; gap: 8px; }
+      .brief-grid { display: none; }
+    }
+
+    @media (pointer: coarse) {
+      .tool-key { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <div id="hud-root">
+    <!-- Top Telemetry Bar -->
+    <div id="hud-top" class="top-bar hud-hidden">
+      <div class="telemetry-cluster">
+        <div class="stat-chip year-chip">
+          <span class="stat-label">Year</span>
+          <span class="stat-value" id="hud-year">1969</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Uptime</span>
+          <span class="stat-value" id="hud-uptime">100%</span>
+          <div class="uptime-bar-wrap"><div class="uptime-bar-fill" id="hud-uptime-bar"></div></div>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Nodes / PCs</span>
+          <span class="stat-value" id="hud-nodes">4</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Budget</span>
+          <span class="stat-value" id="hud-budget">120</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Moore Scale</span>
+          <span class="stat-value" id="hud-moore">2.3K</span>
+        </div>
+      </div>
+
+      <div class="right-top-cluster">
+        <div class="era-pill">
+          <span class="era-name" id="hud-era-name">ERA I: ARPANET 1969</span>
+          <span class="era-sub" id="hud-era-sub">Build redundant mesh links</span>
+        </div>
+        <button id="btn-tcpip" class="tcp-btn" type="button" disabled>TCP/IP: 0%</button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause simulation" title="Pause">II</button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle audio" title="Mute / Unmute">♪</button>
+      </div>
+    </div>
+
+    <!-- Middle Layer: Terminal Feed & CRT Oscilloscope -->
+    <div id="hud-mid" class="mid-layer hud-hidden">
+      <div id="hud-ticker" class="ticker-box">
+        <span class="ticker-tag">[ARPANET]</span>
+        <span id="hud-ticker-text">4 IMP nodes online. Drag between nodes to build a resilient mesh!</span>
+      </div>
+
+      <div class="scope-panel" id="scope-panel">
+        <div class="scope-header">
+          <span>CRT SCOPE</span>
+          <span class="scope-target" id="scope-target">GLOBAL BUS</span>
+        </div>
+        <canvas id="scope-canvas" width="198" height="68"></canvas>
+        <div class="scope-metrics">
+          <span>LOAD: <b id="scope-load">12%</b></span>
+          <span>VOLT: <b id="scope-volt">5.0V</b></span>
+          <span id="scope-status" style="color:var(--ok)">NOMINAL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Engineer's Tool Dock -->
+    <div id="hud-bottom" class="bottom-bar hud-hidden">
+      <div class="tool-dock" role="toolbar" aria-label="Engineer tools">
+        <button class="tool-btn active" id="tool-wire" data-tool="wire" type="button">
+          <svg class="tool-icon" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <circle cx="8" cy="28" r="4.5" stroke="#22e6ff" stroke-width="2.2" fill="#0b1a26" />
+            <circle cx="28" cy="8" r="4.5" stroke="#ffb020" stroke-width="2.2" fill="#241908" />
+            <path d="M11.5 24.5 L18 18 L24.5 11.5" stroke="#22e6ff" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M15 12 L24 21" stroke="#ffb020" stroke-width="1.6" stroke-dasharray="2 3" opacity="0.75" />
+          </svg>
+          <span class="tool-meta">
+            <span class="tool-name">WIRE / FIX</span>
+            <span class="tool-sub">Link, Repair, T1</span>
+          </span>
+          <span class="tool-key">1</span>
+        </button>
+
+        <button class="tool-btn" id="tool-scope" data-tool="oscilloscope" type="button">
+          <img class="tool-icon" src="assets/sprites/tool_oscilloscope.png" alt="">
+          <span class="tool-meta">
+            <span class="tool-name">SCOPE</span>
+            <span class="tool-sub">Inspect Signal</span>
+          </span>
+          <span class="tool-key">2</span>
+        </button>
+
+        <button class="tool-btn amber-tool" id="tool-punchcard" data-tool="punchcard" type="button">
+          <img class="tool-icon" src="assets/sprites/tool_punchcard.png" alt="">
+          <span class="tool-meta">
+            <span class="tool-name">PUNCH CARD</span>
+            <span class="tool-sub" id="punchcard-sub">Quick-Patch</span>
+          </span>
+          <span class="tool-key">3</span>
+          <div class="tool-cd-bar" id="punchcard-cd"></div>
+        </button>
+
+        <button class="tool-btn amber-tool" id="tool-probe" data-tool="probe" type="button">
+          <img class="tool-icon" src="assets/sprites/tool_probe.png" alt="">
+          <span class="tool-meta">
+            <span class="tool-name">PROBE</span>
+            <span class="tool-sub">Find Breaks</span>
+          </span>
+          <span class="tool-key">4</span>
+        </button>
+      </div>
+
+      <div class="hint-pill" id="hud-hint">
+        Drag node-to-node to wire trunks. Click broken lines or blown nodes to repair.
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="overlay-title" class="overlay-backdrop">
+    <div class="terminal-card">
+      <div class="card-kicker">OCT 29, 1969 • SILICON VALLEY &amp; ARPANET PACKET LAB</div>
+      <h1 class="card-title">PACKET SWITCH PIONEERS</h1>
+      <p class="card-desc">
+        Wire glowing packet-switching routers across a continental grid, route around severed trunk lines,
+        adopt open TCP/IP standards, and scale through Moore's Law to launch the modern global Internet.
+      </p>
+      <div class="brief-grid">
+        <div class="brief-item">
+          <b>1. MESH RESILIENCE</b>
+          Drag between nodes to add redundant trunks. Packets reroute around cuts automatically.
+        </div>
+        <div class="brief-item">
+          <b>2. ADOPT TCP/IP</b>
+          Unify incompatible regional protocols into one seamless continental backbone.
+        </div>
+        <div class="brief-item">
+          <b>3. LAB TOOLS</b>
+          Inspect lines with the Scope, scan hidden breaks with the Probe, and quick-patch with Punch Cards.
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-start" class="primary-cta" type="button">CONNECT 1969</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="overlay-victory" class="overlay-backdrop hud-hidden">
+    <div class="terminal-card amber-frame">
+      <div class="card-kicker">1995 MILESTONE ACHIEVED • GLOBAL BACKBONE UNIFIED</div>
+      <h2 class="card-title">GLOBAL INTERNET ONLINE</h2>
+      <p class="card-desc">
+        From four 1969 university IMPs to a fault-tolerant, TCP/IP-unified global network powered by
+        millions of personal microcomputers—you engineered the Information Revolution!
+      </p>
+      <div class="stats-summary">
+        <div class="summary-cell"><span>Packets Delivered</span><strong id="win-packets">0</strong></div>
+        <div class="summary-cell"><span>Connected Nodes</span><strong id="win-nodes">0</strong></div>
+        <div class="summary-cell"><span>Final Uptime</span><strong id="win-uptime">100%</strong></div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-endless" class="primary-cta" type="button">KEEP PLAYING (ENDLESS)</button>
+        <button id="btn-win-replay" class="secondary-cta" type="button">REPLAY 1969</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="overlay-collapse" class="overlay-backdrop hud-hidden">
+    <div class="terminal-card danger-frame">
+      <div class="card-kicker">CRITICAL CARRIER LOSS • BACKBONE FAILURE</div>
+      <h2 class="card-title">NETWORK COLLAPSE</h2>
+      <p class="card-desc" id="collapse-reason">
+        Sustained congestion and severed trunk lines dropped network uptime to 0%.
+        Build redundant mesh loops and upgrade congested links to survive data storms!
+      </p>
+      <div class="stats-summary">
+        <div class="summary-cell"><span>Year Reached</span><strong id="lose-year">1969</strong></div>
+        <div class="summary-cell"><span>Packets Delivered</span><strong id="lose-packets">0</strong></div>
+        <div class="summary-cell"><span>Score</span><strong id="lose-score">0</strong></div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-retry" class="primary-cta" type="button">RECONNECT 1969</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

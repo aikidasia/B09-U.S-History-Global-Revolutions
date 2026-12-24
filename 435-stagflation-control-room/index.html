@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Stagflation Control Room</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app" class="desk-shell">
+    <!-- Top Red Teletype News Ticker & Desk Header -->
+    <header class="ticker-bar" aria-label="Teletype News Ticker">
+      <div class="ticker-badge">
+        <span class="lamp-dot" id="ticker-lamp"></span>
+        <span class="ticker-label">TELETYPE</span>
+      </div>
+      <div class="ticker-window">
+        <div class="ticker-track" id="ticker-track">
+          <span id="ticker-text">1973 Q1 — ECONOMIC POLICY DESK ONLINE — MONITOR INFLATION, UNEMPLOYMENT &amp; ENERGY SUPPLY</span>
+        </div>
+      </div>
+      <div class="header-meta">
+        <div class="date-nixie" id="date-readout" title="Current Quarter">1973 Q1</div>
+        <div class="quarter-progress" id="quarter-progress">01/40</div>
+        <button type="button" class="icon-btn" id="btn-mute" aria-label="Toggle Sound" title="Toggle Sound">SFX ON</button>
+        <button type="button" class="icon-btn" id="btn-briefing" aria-label="Policy Briefing" title="Policy Briefing">?</button>
+      </div>
+    </header>
+
+    <!-- Main Control Desk Grid -->
+    <main class="desk-main">
+      <!-- Left Column: Live Charts & Analog Gauges -->
+      <section class="monitor-column" aria-label="Macroeconomic Monitors">
+        <!-- Macro Dual-Line Chart Panel -->
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">MACROECONOMIC TRACKER</h2>
+            <div class="readout-strip">
+              <div class="nixie-card inflation">
+                <span class="nixie-label">INFLATION</span>
+                <span class="nixie-value" id="val-inflation">4.0%</span>
+              </div>
+              <div class="nixie-card unemployment">
+                <span class="nixie-label">UNEMPLOY</span>
+                <span class="nixie-value" id="val-unemployment">4.9%</span>
+              </div>
+              <div class="nixie-card misery" id="card-misery">
+                <span class="nixie-label">MISERY IDX</span>
+                <span class="nixie-value" id="val-misery">8.9</span>
+              </div>
+            </div>
+          </div>
+          <div class="canvas-wrap chart-wrap">
+            <canvas id="macro-chart" aria-label="Inflation and Unemployment Chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom Left: 3 Analog Dials (Gas Lines, Oil Price, SPR Reserve) -->
+        <div class="panel gauges-panel">
+          <div class="canvas-wrap gauges-wrap">
+            <canvas id="analog-gauges" aria-label="Fuel Shortage, Oil Price, and Strategic Reserve Gauges"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Tactile 1970s Policy Levers -->
+      <section class="console-column" aria-label="Policy Control Console">
+        <!-- Advisor Live Insight Strip -->
+        <div class="panel advisor-strip">
+          <img src="assets/advisor_portrait.png" alt="Economic Policy Advisor" class="advisor-avatar" id="advisor-img">
+          <div class="advisor-copy">
+            <div class="advisor-role">POLICY DESK ADVISORY</div>
+            <div class="advisor-note" id="advisor-note">Economy steady. Monitor Middle East oil supply and watch inflation lag.</div>
+          </div>
+        </div>
+
+        <!-- Policy Levers Panel -->
+        <div class="panel levers-panel">
+          <!-- Lever 1: Federal Reserve Interest Rate -->
+          <div class="lever-block" id="lever-fed">
+            <div class="lever-top">
+              <div>
+                <div class="lever-name">FED INTEREST RATE</div>
+                <div class="lever-sub" id="fed-sub">Real rate: +2.0% · 1–2Q lag</div>
+              </div>
+              <div class="nixie-pill" id="val-fed-rate">6.0%</div>
+            </div>
+            <div class="fed-controls">
+              <button type="button" class="step-btn" id="btn-fed-down" aria-label="Decrease Interest Rate">−</button>
+              <input type="range" id="slider-fed" min="4" max="20" step="0.5" value="6" aria-label="Federal Reserve Interest Rate">
+              <button type="button" class="step-btn" id="btn-fed-up" aria-label="Increase Interest Rate">+</button>
+            </div>
+          </div>
+
+          <!-- Lever 2: Emergency Price Controls -->
+          <div class="lever-block lever-row" id="lever-price">
+            <div class="lever-info">
+              <div class="lever-name">EMERGENCY PRICE CONTROLS</div>
+              <div class="lever-sub" id="price-sub">Market prices active · No ration lines</div>
+            </div>
+            <button type="button" class="toggle-switch" id="btn-price-controls" aria-pressed="false">
+              <span class="switch-lamp"></span>
+              <span class="switch-text" id="price-switch-text">OFF</span>
+            </button>
+          </div>
+
+          <!-- Lever 3: CAFE Fuel-Economy Mandates -->
+          <div class="lever-block" id="lever-cafe">
+            <div class="lever-top">
+              <div>
+                <div class="lever-name">CAFE FUEL-ECONOMY MANDATES</div>
+                <div class="lever-sub" id="cafe-sub">Oil demand: 100% baseline</div>
+              </div>
+              <div class="nixie-pill teal" id="val-oil-demand">100%</div>
+            </div>
+            <div class="seg-group" role="group" aria-label="CAFE Fuel-Economy Level">
+              <button type="button" class="seg-btn active" data-cafe="0" id="btn-cafe-0">OFF</button>
+              <button type="button" class="seg-btn" data-cafe="1" id="btn-cafe-1">MODERATE</button>
+              <button type="button" class="seg-btn" data-cafe="2" id="btn-cafe-2">STRICT</button>
+            </div>
+          </div>
+
+          <!-- Lever 4: Strategic Petroleum Reserve -->
+          <div class="lever-block lever-row" id="lever-spr">
+            <div class="lever-info">
+              <div class="lever-name">STRATEGIC OIL RESERVE</div>
+              <div class="lever-sub" id="spr-sub">Stockpile 80% · Blunts shocks 3Q</div>
+            </div>
+            <button type="button" class="valve-btn" id="btn-spr-release">RELEASE</button>
+          </div>
+        </div>
+
+        <!-- Time Advance Controls -->
+        <div class="panel time-panel">
+          <button type="button" class="primary-btn" id="btn-next-quarter">
+            <span>NEXT QUARTER</span>
+            <span class="btn-hint" id="next-hint">SPACE</span>
+          </button>
+          <button type="button" class="secondary-btn" id="btn-auto-play" aria-pressed="false">AUTO PLAY</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Start / Briefing Overlay -->
+    <div class="modal-backdrop" id="modal-briefing" role="dialog" aria-modal="true" aria-labelledby="briefing-title">
+      <div class="modal-card briefing-card">
+        <div class="modal-stripe"></div>
+        <div class="briefing-head">
+          <img src="assets/advisor_portrait.png" alt="1970s Economic Policy Advisor" class="briefing-portrait">
+          <div>
+            <div class="modal-kicker">1973–1982 MACRO-SHOCK SIMULATOR</div>
+            <h1 id="briefing-title">STAGFLATION CONTROL ROOM</h1>
+            <p class="modal-lead">Guide U.S. economic policy through two historic oil shocks. Balance inflation, unemployment, and fuel shortages across 40 quarters.</p>
+          </div>
+        </div>
+        <div class="briefing-grid">
+          <div class="briefing-item">
+            <strong class="tag-orange">FED INTEREST RATE</strong>
+            <span>High rates cool inflation after a 1–2Q lag, but raise unemployment.</span>
+          </div>
+          <div class="briefing-item">
+            <strong class="tag-red">PRICE CONTROLS</strong>
+            <span>Caps pump prices fast, but sparks severe gas-station lines during shocks.</span>
+          </div>
+          <div class="briefing-item">
+            <strong class="tag-teal">CAFE MANDATES</strong>
+            <span>Slowly cuts oil dependence to cushion future shocks at mild industrial cost.</span>
+          </div>
+          <div class="briefing-item">
+            <strong class="tag-amber">OIL RESERVE (SPR)</strong>
+            <span>Finite emergency drawdown that blunts an active oil shock for 3 quarters.</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="primary-btn start-cta" id="btn-start-game">TAKE THE DESK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End-of-Term / Failure Report Card Overlay -->
+    <div class="modal-backdrop hidden" id="modal-report" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <div class="modal-card report-card">
+        <div class="modal-stripe"></div>
+        <div class="report-head">
+          <div>
+            <div class="modal-kicker" id="report-kicker">TERM COMPLETE · 1973–1982</div>
+            <h2 id="report-title">ECONOMIC POLICY REPORT CARD</h2>
+            <div class="report-verdict" id="report-verdict">Balanced Stabilizer</div>
+          </div>
+          <div class="grade-stamp" id="report-grade">A</div>
+        </div>
+        <div class="report-stats" id="report-stats"></div>
+        <ul class="report-notes" id="report-notes"></ul>
+        <div class="modal-actions">
+          <button type="button" class="primary-btn start-cta" id="btn-play-again">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

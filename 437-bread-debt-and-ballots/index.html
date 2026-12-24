@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Bread, Debt, and Ballots — Estates-General 1789</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f5ecda;
+      --parchment-deep: #e8dac0;
+      --ink: #271a10;
+      --ink-muted: #56402c;
+      --gold: #b58932;
+      --gold-bright: #d4a84f;
+      --crimson: #8b1e24;
+      --prussian: #1d3a5c;
+      --emerald: #26593a;
+      --border-double: #4b3522;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e7dcc6;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+    }
+
+    #phaser-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #phaser-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== TITLE OVERLAY ===== */
+    #title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(32, 20, 10, 0.25) 0%, rgba(22, 13, 6, 0.72) 100%);
+      pointer-events: auto;
+    }
+
+    .engraved-card {
+      position: relative;
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, #faf3e4 0%, #efe2c8 100%);
+      border: 3px solid var(--border-double);
+      outline: 2px solid var(--gold);
+      outline-offset: -8px;
+      box-shadow: 0 22px 48px rgba(15, 9, 4, 0.55);
+      padding: 26px 28px 24px;
+      text-align: center;
+    }
+
+    .title-emblems {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+
+    .title-emblems img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 5px rgba(30, 18, 8, 0.35));
+    }
+
+    .title-eyebrow {
+      font-size: 13px;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--crimson);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.08;
+      color: var(--ink);
+      letter-spacing: 0.6px;
+    }
+
+    .title-rule {
+      height: 2px;
+      margin: 12px auto 14px;
+      width: 72%;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--border-double), var(--gold), transparent);
+    }
+
+    .title-desc {
+      margin: 0 auto 18px;
+      max-width: 470px;
+      font-size: 15px;
+      line-height: 1.42;
+      color: var(--ink-muted);
+    }
+
+    .title-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      min-height: 46px;
+      padding: 10px 26px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #fdf6e6;
+      background: linear-gradient(180deg, #9d242b 0%, #74161c 100%);
+      border: 2px solid #420d10;
+      box-shadow: 0 4px 12px rgba(45, 10, 10, 0.35), inset 0 1px 0 rgba(255, 224, 178, 0.4);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .cta-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .cta-btn:active {
+      transform: translateY(1px);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #efe3cb;
+      border: 2px solid var(--border-double);
+      cursor: pointer;
+    }
+
+    /* ===== PLAYING HUD ===== */
+    #hud-root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .top-ledger {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      padding: 6px 14px 6px max(14px, env(safe-area-inset-left));
+      background: linear-gradient(180deg, rgba(248, 240, 222, 0.97) 0%, rgba(233, 220, 194, 0.96) 100%);
+      border-bottom: 2px solid var(--border-double);
+      box-shadow: 0 3px 12px rgba(32, 20, 10, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .ledger-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .session-pill {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .rule-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border: 1.5px solid var(--border-double);
+      white-space: nowrap;
+    }
+
+    .rule-order {
+      background: #f3dfd8;
+      color: var(--crimson);
+      border-color: var(--crimson);
+    }
+
+    .rule-head {
+      background: #dce9df;
+      color: var(--emerald);
+      border-color: var(--emerald);
+    }
+
+    .ledger-meters {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .meter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .meter-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink-muted);
+    }
+
+    .meter-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 30px;
+    }
+
+    .meter-track {
+      width: 68px;
+      height: 10px;
+      background: #d8c8a9;
+      border: 1.5px solid var(--border-double);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    .fill-treasury {
+      background: linear-gradient(90deg, #a77b25, #d4a84f);
+    }
+
+    .fill-unrest {
+      background: linear-gradient(90deg, #b85b2c, #8b1e24);
+    }
+
+    .meter-fill.danger {
+      background: #9c1616;
+    }
+
+    .bread-svg {
+      display: block;
+      background: rgba(255, 250, 238, 0.85);
+      border: 1px solid rgba(75, 53, 34, 0.45);
+    }
+
+    .ledger-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .actions-badge {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 8px;
+      background: #efe3cb;
+      border: 1.5px solid var(--gold);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .hud-icon-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      background: #f5ecda;
+      border: 1.5px solid var(--border-double);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* ===== RIGHT COUNCIL DOCK ===== */
+    .council-dock {
+      position: absolute;
+      top: 64px;
+      right: 0;
+      bottom: 0;
+      width: min(375px, 34vw);
+      min-width: 285px;
+      background: linear-gradient(180deg, rgba(248, 240, 223, 0.97) 0%, rgba(235, 222, 198, 0.97) 100%);
+      border-left: 2.5px solid var(--border-double);
+      box-shadow: -4px 0 18px rgba(28, 17, 8, 0.2);
+      padding: 8px 11px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .dock-brief {
+      font-size: 12.5px;
+      line-height: 1.28;
+      color: var(--ink-muted);
+      padding: 5px 8px;
+      background: rgba(255, 251, 241, 0.8);
+      border-left: 3px solid var(--gold);
+    }
+
+    .dock-inspector {
+      padding: 5px 8px;
+      background: #efe4cc;
+      border: 1.5px solid rgba(75, 53, 34, 0.55);
+      font-size: 12px;
+      line-height: 1.26;
+    }
+
+    .insp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1px;
+      color: var(--ink);
+    }
+
+    .insp-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--prussian);
+    }
+
+    .text-crimson {
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    .dock-section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: var(--crimson);
+      border-bottom: 1px solid rgba(75, 53, 34, 0.35);
+      padding-bottom: 1px;
+      margin-top: 1px;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .parchment-btn {
+      font-family: 'Spectral', Georgia, serif;
+      text-align: left;
+      padding: 5px 7px;
+      min-height: 44px;
+      background: linear-gradient(180deg, #fcf6e9 0%, #ede0c4 100%);
+      border: 1.5px solid var(--border-double);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+
+    .parchment-btn:hover:not(:disabled) {
+      background: #fff9ec;
+      border-color: var(--crimson);
+    }
+
+    .parchment-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .parchment-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.12;
+    }
+
+    .btn-meta {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      line-height: 1.12;
+    }
+
+    .proposals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .proposal-tab {
+      font-family: 'Spectral', Georgia, serif;
+      padding: 5px 7px;
+      min-height: 40px;
+      background: #f1e5cd;
+      border: 1.5px solid rgba(75, 53, 34, 0.55);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .proposal-tab.selected {
+      background: #2d1f14;
+      color: #faf2e1;
+      border-color: var(--gold-bright);
+    }
+
+    .proposal-tab.selected .prop-cat {
+      color: #e6c67d;
+    }
+
+    .proposal-tab.passed {
+      background: #dce8de;
+      border-color: var(--emerald);
+      color: var(--emerald);
+      opacity: 0.82;
+      cursor: default;
+    }
+
+    .prop-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.12;
+    }
+
+    .prop-cat {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--ink-muted);
+    }
+
+    .vote-preview {
+      padding: 6px 8px;
+      background: #fbf5e7;
+      border: 1.5px solid var(--border-double);
+      font-size: 12px;
+      line-height: 1.26;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .vote-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .verdict-pass {
+      background: #d7eadc;
+      color: var(--emerald);
+      border: 1px solid var(--emerald);
+    }
+
+    .verdict-fail {
+      background: #f4dad9;
+      color: var(--crimson);
+      border: 1px solid var(--crimson);
+    }
+
+    .vote-desc {
+      color: var(--ink-muted);
+    }
+
+    .vote-tally-row {
+      color: var(--prussian);
+      font-size: 12px;
+    }
+
+    .vote-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .vote-outcome-hint {
+      font-size: 11px;
+      font-style: italic;
+      color: var(--ink-muted);
+      border-top: 1px dashed rgba(75, 53, 34, 0.35);
+      padding-top: 2px;
+    }
+
+    .vote-cta {
+      width: 100%;
+      min-height: 44px;
+      padding: 7px 12px;
+      font-size: 15px;
+    }
+
+    .chronicle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chron-item {
+      font-size: 11.5px;
+      line-height: 1.25;
+      padding: 4px 7px;
+      background: rgba(255, 250, 240, 0.72);
+      border-left: 3px solid var(--border-double);
+    }
+
+    .chron-item.tone-reform {
+      border-left-color: var(--emerald);
+    }
+
+    .chron-item.tone-crisis {
+      border-left-color: var(--crimson);
+      background: rgba(249, 229, 226, 0.85);
+    }
+
+    .chron-item.tone-truce {
+      border-left-color: var(--prussian);
+    }
+
+    /* ===== MAJOR REFORM ENGRAVING FLASH ===== */
+    #engraving-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(20, 13, 7, 0.78);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    #engraving-flash.active {
+      opacity: 1;
+      pointer-events: auto;
+      animation: inkWashPulse 0.65s ease-out;
+    }
+
+    @keyframes inkWashPulse {
+      0% { filter: contrast(2.2) sepia(0.85); transform: scale(1.03); }
+      100% { filter: contrast(1) sepia(0); transform: scale(1); }
+    }
+
+    .engraving-plate {
+      position: relative;
+      width: min(740px, 92vw);
+      aspect-ratio: 16 / 9;
+      background: url('assets/backgrounds/reform_engraving.png') center / cover no-repeat;
+      border: 4px solid #2b1d11;
+      outline: 3px solid var(--gold-bright);
+      outline-offset: -10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+
+    .engraving-banner {
+      background: rgba(248, 240, 222, 0.93);
+      border: 2px solid #2b1d11;
+      padding: 18px 26px;
+      text-align: center;
+      max-width: 86%;
+      box-shadow: 0 8px 24px rgba(15, 9, 4, 0.45);
+    }
+
+    #engraving-flash.is-crisis .engraving-banner {
+      border-color: var(--crimson);
+      background: rgba(250, 234, 229, 0.95);
+    }
+
+    .flash-sub {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--crimson);
+      margin-bottom: 4px;
+    }
+
+    .flash-head {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3.6vw, 34px);
+      color: var(--ink);
+    }
+
+    .flash-body {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    /* ===== GAME OVER OVERLAY ===== */
+    #gameover-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(22, 13, 6, 0.76);
+      pointer-events: auto;
+    }
+
+    .ending-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 4px 12px;
+      margin-bottom: 8px;
+      border: 1.5px solid;
+    }
+
+    .ending-badge.victory {
+      color: var(--emerald);
+      background: #dceadf;
+      border-color: var(--emerald);
+    }
+
+    .ending-badge.defeat {
+      color: var(--crimson);
+      background: #f5dbd8;
+      border-color: var(--crimson);
+    }
+
+    .ending-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .end-stat {
+      background: #efe3cb;
+      border: 1.5px solid rgba(75, 53, 34, 0.45);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .end-stat span {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .end-stat strong {
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .ending-chart-box {
+      margin: 0 auto 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chart-caption {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* ===== COMPACT LANDSCAPE PHONE & EDITOR PANE ===== */
+    @media (max-width: 920px), (max-height: 460px) {
+      .top-ledger {
+        height: 50px;
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .session-pill {
+        font-size: 12.5px;
+      }
+      .meter-track {
+        width: 44px;
+      }
+      .meter-label {
+        font-size: 10.5px;
+      }
+      .meter-val {
+        font-size: 13px;
+      }
+      .council-dock {
+        top: 50px;
+        width: min(325px, 40vw);
+        min-width: 260px;
+        padding: 7px 8px;
+        gap: 6px;
+      }
+      .dock-brief {
+        font-size: 11.5px;
+        padding: 4px 6px;
+      }
+      .ending-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="phaser-container"></div>
+
+  <div id="ui-layer">
+    <!-- TITLE SCREEN OVER LIVE VERSAILLES HALL -->
+    <section id="title-overlay" aria-label="Title Screen">
+      <div class="engraved-card">
+        <div class="title-emblems">
+          <img src="assets/sprites/cockade_emblem.png" alt="Tricolor Cockade">
+          <img src="assets/sprites/wax_seal.png" alt="Royal Wax Seal">
+        </div>
+        <div class="title-eyebrow">Versailles · Spring 1789 · Estates-General</div>
+        <h1 class="title-heading">Bread, Debt, and Ballots</h1>
+        <div class="title-rule"></div>
+        <p class="title-desc">
+          As constitutional chronicler at Versailles, balance the <strong>Royal Treasury</strong>,
+          <strong>Paris Bread Prices</strong>, and <strong>Public Unrest</strong> across six fateful sessions.
+          Break the 2-to-1 Order deadlock and pass fair tax reform—or risk bankruptcy, the Tennis Court Oath, and the Bastille uprising.
+        </p>
+        <div class="title-actions">
+          <button id="btn-start-game" class="cta-btn" type="button">Convene the Estates</button>
+          <button id="title-mute-btn" class="secondary-btn" type="button">Sound: On</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVE GAMEPLAY HUD -->
+    <section id="hud-root" class="hidden" aria-label="Versailles Assembly HUD">
+      <header class="top-ledger">
+        <div class="ledger-left">
+          <span id="hud-session" class="session-pill">May 1789 · Session 1/6</span>
+          <span id="hud-rule-badge" class="rule-badge rule-order">By Order (2-to-1)</span>
+        </div>
+
+        <div class="ledger-meters">
+          <div class="meter-group" title="Royal Treasury Solvency (0 = Bankruptcy)">
+            <span class="meter-label">Treasury</span>
+            <div class="meter-track"><div id="hud-treasury-fill" class="meter-fill fill-treasury" style="width:46%"></div></div>
+            <span id="hud-treasury-val" class="meter-val">46</span>
+          </div>
+
+          <div class="meter-group" title="Paris 4-lb Loaf Bread Price in Sous">
+            <span class="meter-label">Bread</span>
+            <span id="hud-bread-chart"></span>
+            <span id="hud-bread-val" class="meter-val">13s</span>
+          </div>
+
+          <div class="meter-group" title="Paris Public Unrest (100% = Bastille Uprising)">
+            <span class="meter-label">Unrest</span>
+            <div class="meter-track"><div id="hud-unrest-fill" class="meter-fill fill-unrest" style="width:28%"></div></div>
+            <span id="hud-unrest-val" class="meter-val">28%</span>
+          </div>
+        </div>
+
+        <div class="ledger-right">
+          <span id="hud-actions-pips" class="actions-badge">Actions: 2/2</span>
+          <button id="hud-mute-btn" class="hud-icon-btn" type="button">Audio</button>
+        </div>
+      </header>
+
+      <aside class="council-dock" aria-label="Assembly Actions and Proposals">
+        <div id="dock-brief" class="dock-brief"></div>
+        <div id="dock-inspector" class="dock-inspector"></div>
+
+        <div class="dock-section-title">1. Session Actions (2 per Session)</div>
+        <div id="dock-actions" class="actions-grid"></div>
+
+        <div class="dock-section-title">2. Assembly Ballot (1 Vote Ends Session)</div>
+        <div id="dock-proposals" class="proposals-grid"></div>
+        <div id="dock-vote-preview" class="vote-preview"></div>
+        <button id="btn-call-vote" class="cta-btn vote-cta" type="button">Call Ballot · End Session 1</button>
+
+        <div class="dock-section-title">Versailles Chronicle</div>
+        <div id="dock-chronicle" class="chronicle-list"></div>
+      </aside>
+    </section>
+
+    <!-- MAJOR REFORM ENGRAVING FLASH -->
+    <div id="engraving-flash" role="status" aria-live="polite">
+      <div class="engraving-plate">
+        <div class="engraving-banner">
+          <div id="flash-subtitle" class="flash-sub">MAJOR REFORM ENACTED</div>
+          <h2 id="flash-title" class="flash-head">DECREE OF JOINT REPRESENTATION</h2>
+          <p id="flash-detail" class="flash-body"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER CHRONICLE MODAL -->
+    <section id="gameover-overlay" class="hidden" aria-label="Historical Outcome">
+      <div class="engraved-card">
+        <div id="ending-badge" class="ending-badge victory">CONSTITUTIONAL VICTORY</div>
+        <h2 id="ending-title" class="title-heading" style="font-size: clamp(24px, 3.6vw, 34px);">Outcome</h2>
+        <div class="title-rule"></div>
+        <p id="ending-summary" class="title-desc" style="margin-bottom: 10px;"></p>
+        <div id="ending-stats" class="ending-stats-grid"></div>
+        <div id="ending-chart" class="ending-chart-box"></div>
+        <button id="btn-restart-game" class="cta-btn" type="button">Convene Again</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Breaking the Filibuster — 1964–1965 U.S. Senate Coalition Sim</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --navy-deep: #09131f;
+      --navy-panel: rgba(12, 24, 39, 0.90);
+      --navy-card: rgba(17, 34, 54, 0.94);
+      --slate-line: rgba(212, 175, 55, 0.34);
+      --slate-line-bright: rgba(212, 175, 55, 0.72);
+      --brass: #d4af37;
+      --brass-bright: #f2d06b;
+      --parchment: #f0e8d5;
+      --parchment-dim: #b8c2cc;
+      --coalition: #38d399;
+      --undecided: #f2b84b;
+      --filibuster: #e55959;
+      --danger-bg: rgba(140, 28, 34, 0.92);
+      --success-bg: rgba(19, 78, 58, 0.92);
+      --font-serif: 'Spectral', Georgia, serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--navy-deep);
+      color: var(--parchment);
+      font-family: var(--font-serif);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #hud-layer.hidden {
+      display: none;
+    }
+
+    /* Top Command Bar */
+    .top-bar {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .stat-plate {
+      background: var(--navy-panel);
+      border: 1px solid var(--slate-line);
+      border-radius: 4px;
+      padding: 5px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 96px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-plate.alert {
+      border-color: var(--filibuster);
+      box-shadow: 0 0 12px rgba(229, 89, 89, 0.45);
+    }
+
+    .stat-plate.ready {
+      border-color: var(--coalition);
+      box-shadow: 0 0 14px rgba(56, 211, 153, 0.45);
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--parchment-dim);
+      line-height: 1.1;
+    }
+
+    .stat-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--parchment);
+      line-height: 1.1;
+    }
+
+    .stat-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--brass);
+    }
+
+    .mini-bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      margin-top: 4px;
+      position: relative;
+      overflow: visible;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    .mini-bar-notch {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 2px;
+      background: var(--brass-bright);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: var(--navy-panel);
+      border: 1px solid var(--slate-line);
+      color: var(--parchment);
+      border-radius: 4px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--brass-bright);
+      background: rgba(24, 45, 70, 0.95);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Constitutional Milestone Track */
+    .milestone-bar {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      pointer-events: auto;
+      background: rgba(9, 19, 31, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 4px;
+      padding: 4px 10px;
+      align-self: center;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .milestone-step {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--parchment-dim);
+      white-space: nowrap;
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+
+    .milestone-step.active {
+      color: var(--brass-bright);
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+    }
+
+    .milestone-step.done {
+      color: var(--coalition);
+    }
+
+    .milestone-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(184, 194, 204, 0.35);
+      flex-shrink: 0;
+    }
+
+    .milestone-step.active .milestone-dot {
+      background: var(--brass-bright);
+      box-shadow: 0 0 6px var(--brass);
+    }
+
+    .milestone-step.done .milestone-dot {
+      background: var(--coalition);
+      box-shadow: 0 0 6px var(--coalition);
+    }
+
+    .milestone-sep {
+      color: rgba(212, 175, 55, 0.35);
+      font-size: 10px;
+    }
+
+    /* Middle Area: Left Crisis Banner + Right Strategy Panel */
+    .mid-grid {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 6px 0;
+      min-height: 0;
+      pointer-events: none;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 248px;
+      max-width: 30vw;
+      pointer-events: none;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 288px;
+      max-width: 34vw;
+      max-height: 100%;
+      pointer-events: none;
+    }
+
+    .panel-card {
+      pointer-events: auto;
+      background: var(--navy-panel);
+      border: 1px solid var(--slate-line);
+      border-radius: 5px;
+      padding: 9px 11px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+    }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+
+    /* Active Floor Crisis / Event Banner */
+    .crisis-card {
+      border-color: var(--filibuster);
+      background: linear-gradient(180deg, rgba(64, 18, 24, 0.93), rgba(20, 18, 28, 0.93));
+    }
+
+    .crisis-card.positive {
+      border-color: var(--coalition);
+      background: linear-gradient(180deg, rgba(14, 52, 42, 0.93), rgba(12, 24, 39, 0.93));
+    }
+
+    .crisis-headline {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--parchment);
+      margin-bottom: 3px;
+    }
+
+    .crisis-desc {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #dbe3ec;
+      margin-bottom: 5px;
+    }
+
+    .crisis-effect {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #ffb8b8;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 3px 6px;
+      border-radius: 3px;
+    }
+
+    .crisis-card.positive .crisis-effect {
+      color: #9bf3d1;
+    }
+
+    /* Public Opinion Trendline */
+    .trend-svg {
+      width: 100%;
+      height: 62px;
+      display: block;
+    }
+
+    .trend-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--parchment-dim);
+      margin-top: 3px;
+    }
+
+    /* Floor Log */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 104px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      font-size: 12px;
+      line-height: 1.3;
+      color: #d6dfe8;
+      border-left: 2px solid var(--brass);
+      padding-left: 6px;
+    }
+
+    .log-entry.good { border-left-color: var(--coalition); }
+    .log-entry.warn { border-left-color: var(--filibuster); }
+
+    /* Bloc Dossier */
+    .bloc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .bloc-name {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--parchment);
+    }
+
+    .bloc-counts {
+      display: flex;
+      gap: 8px;
+      margin: 5px 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .pill-yea { color: var(--coalition); font-weight: 700; }
+    .pill-und { color: var(--undecided); font-weight: 700; }
+    .pill-fil { color: var(--filibuster); font-weight: 700; }
+
+    .bloc-note {
+      font-size: 12px;
+      color: var(--parchment-dim);
+      line-height: 1.3;
+    }
+
+    /* Action Deck */
+    .action-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .action-btn {
+      pointer-events: auto;
+      width: 100%;
+      text-align: left;
+      background: linear-gradient(180deg, rgba(24, 44, 68, 0.95), rgba(15, 30, 48, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      border-radius: 4px;
+      padding: 7px 10px;
+      color: var(--parchment);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.08s;
+      min-height: 44px;
+    }
+
+    .action-btn:hover:not(:disabled), .action-btn:focus-visible:not(:disabled) {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, rgba(34, 61, 92, 0.98), rgba(20, 39, 62, 0.98));
+      outline: none;
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      border-color: rgba(184, 194, 204, 0.2);
+    }
+
+    .action-btn.cloture-ready {
+      background: linear-gradient(180deg, #b88c24, #876212);
+      border-color: #ffe388;
+      color: #fffef8;
+      box-shadow: 0 0 18px rgba(242, 208, 107, 0.5);
+      animation: pulse-gold 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulse-gold {
+      0%, 100% { box-shadow: 0 0 12px rgba(242, 208, 107, 0.45); }
+      50% { box-shadow: 0 0 24px rgba(242, 208, 107, 0.85); }
+    }
+
+    .action-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .action-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .action-cost {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .action-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--parchment-dim);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    /* Bottom Footer Strip */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .legend-plate {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--navy-panel);
+      border: 1px solid var(--slate-line);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .turn-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .primary-cta {
+      background: linear-gradient(180deg, #254b73, #173352);
+      border: 1px solid var(--brass);
+      color: var(--parchment);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      padding: 10px 18px;
+      min-height: 44px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #2f5e8f, #1d4066);
+      outline: none;
+    }
+
+    .primary-cta.gold {
+      background: linear-gradient(180deg, #c79a2b, #8f6814);
+      border-color: #ffe58f;
+      color: #fffdf5;
+    }
+
+    /* Modal / Title Overlays */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 13, 22, 0.72);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, rgba(14, 28, 45, 0.97), rgba(9, 19, 31, 0.98));
+      border: 2px solid var(--brass);
+      border-radius: 6px;
+      max-width: 660px;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 22px 26px;
+      box-shadow: 0 18px 56px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+
+    .seal-img {
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+      margin: 0 auto 8px;
+      display: block;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(26px, 4vw, 38px);
+      color: var(--parchment);
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .modal-lead {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #d6e0ea;
+      margin-bottom: 14px;
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .rule-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 4px;
+      padding: 9px 11px;
+    }
+
+    .rule-box h4 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      margin-bottom: 3px;
+    }
+
+    .rule-box p {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #d3dde7;
+    }
+
+    .start-btn {
+      background: linear-gradient(180deg, #d4af37, #9c7519);
+      border: 1px solid #ffeb99;
+      color: #0b1622;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 12px 30px;
+      min-height: 46px;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(212, 175, 55, 0.4);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .start-btn:hover, .start-btn:focus-visible {
+      filter: brightness(1.1);
+      outline: none;
+    }
+
+    .start-btn:active {
+      transform: translateY(1px);
+    }
+
+    .debrief-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .debrief-cell {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 4px;
+      padding: 8px 6px;
+    }
+
+    .debrief-cell .val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--brass-bright);
+    }
+
+    .debrief-cell .lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--parchment-dim);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Compact responsive adjustments for editor pane (~820px) & phone landscape (844x390) */
+    @media (max-width: 960px), (max-height: 520px) {
+      #hud-layer { padding: 5px 8px; }
+      .stat-plate { min-width: 72px; padding: 3px 6px; }
+      .stat-value { font-size: 13px; }
+      .stat-sub { font-size: 9px; }
+      .stat-label { font-size: 8px; }
+      .icon-btn { min-width: 34px; min-height: 32px; padding: 4px 8px; font-size: 10px; }
+      .milestone-bar { margin-top: 3px; padding: 2px 6px; }
+      .milestone-step { font-size: 9px; padding: 1px 4px; }
+      .mid-grid { margin: 4px 0; }
+      .left-column { width: 192px; gap: 5px; }
+      .right-column { width: 256px; gap: 5px; }
+      .panel-card { padding: 5px 8px; }
+      .panel-title { font-size: 9px; margin-bottom: 4px; padding-bottom: 2px; }
+      .log-card { display: none; }
+      .trend-svg { height: 42px; }
+      .bloc-name { font-size: 13px; }
+      .bloc-counts { margin: 2px 0; font-size: 10px; gap: 6px; white-space: nowrap; }
+      .bloc-note { display: none; }
+      .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+      .action-btn { padding: 5px 6px; min-height: 38px; }
+      .action-top { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .action-title { font-size: 11px; line-height: 1.15; }
+      .action-cost { font-size: 9px; padding: 0 4px; }
+      .action-sub { display: none; }
+      .legend-plate { padding: 4px 8px; gap: 8px; font-size: 10px; }
+      .primary-cta { padding: 5px 11px; font-size: 11px; min-height: 34px; }
+
+      .overlay-backdrop { padding: 8px; }
+      .modal-card { padding: 10px 14px; max-height: 96dvh; }
+      .seal-img { width: 38px; height: 38px; margin-bottom: 3px; }
+      .eyebrow { font-size: 9px; margin-bottom: 2px; }
+      .modal-title { font-size: 20px; margin-bottom: 4px; }
+      .modal-lead { font-size: 11px; line-height: 1.3; margin-bottom: 8px; }
+      .rules-grid { gap: 5px; margin-bottom: 8px; }
+      .rule-box { padding: 5px 7px; }
+      .rule-box h4 { font-size: 9px; margin-bottom: 2px; }
+      .rule-box p { font-size: 10px; line-height: 1.25; }
+      .start-btn { padding: 8px 22px; min-height: 36px; font-size: 12px; }
+      .debrief-stats { margin: 8px 0; gap: 5px; }
+      .debrief-cell { padding: 5px 4px; }
+      .debrief-cell .val { font-size: 15px; }
+    }
+
+    @media (max-width: 680px) {
+      .left-column { display: none; }
+      .rules-grid { grid-template-columns: 1fr; }
+      .debrief-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-layer" class="hidden">
+    <div>
+      <div class="top-bar">
+        <div class="hud-group">
+          <div class="stat-plate" id="stat-day">
+            <span class="stat-label">Filibuster Clock</span>
+            <div class="stat-value-row">
+              <span class="stat-value" id="val-day">Day 1</span>
+              <span class="stat-sub">/ 60</span>
+            </div>
+            <div class="mini-bar"><div class="mini-bar-fill" id="bar-day" style="width: 2%; background: #d4af37;"></div></div>
+          </div>
+
+          <div class="stat-plate" id="stat-cloture">
+            <span class="stat-label">Cloture Coalition</span>
+            <div class="stat-value-row">
+              <span class="stat-value" id="val-cloture">56</span>
+              <span class="stat-sub">/ 67 YEA</span>
+            </div>
+            <div class="mini-bar">
+              <div class="mini-bar-fill" id="bar-cloture" style="width: 56%; background: #38d399;"></div>
+              <div class="mini-bar-notch" style="left: 67%;" title="67 Cloture Threshold"></div>
+            </div>
+          </div>
+
+          <div class="stat-plate" id="stat-enforcement">
+            <span class="stat-label">Enforcement Teeth</span>
+            <div class="stat-value-row">
+              <span class="stat-value" id="val-enforcement">82%</span>
+              <span class="stat-sub">min 60%</span>
+            </div>
+            <div class="mini-bar">
+              <div class="mini-bar-fill" id="bar-enforcement" style="width: 82%; background: #38d399;"></div>
+              <div class="mini-bar-notch" style="left: 60%;" title="60% Minimum Enforcement"></div>
+            </div>
+          </div>
+
+          <div class="stat-plate" id="stat-ap">
+            <span class="stat-label">Political Capital</span>
+            <div class="stat-value-row">
+              <span class="stat-value" id="val-ap">4</span>
+              <span class="stat-sub">AP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button class="icon-btn" id="btn-help" title="How to Play (H)">? Guide</button>
+          <button class="icon-btn" id="btn-mute" title="Toggle Audio (M)">♪ Sound</button>
+        </div>
+      </div>
+
+      <div class="milestone-bar" id="milestone-bar"></div>
+    </div>
+
+    <div class="mid-grid">
+      <div class="left-column">
+        <div class="panel-card" id="trend-card">
+          <div class="panel-title">
+            <span>Public Opinion</span>
+            <span id="val-opinion" style="color: var(--parchment);">54%</span>
+          </div>
+          <svg class="trend-svg" id="opinion-svg" viewBox="0 0 220 62" preserveAspectRatio="none"></svg>
+          <div class="trend-meta">
+            <span>Day 1</span>
+            <span id="opinion-status">Moderate Pressure</span>
+            <span id="trend-day-end">Day 1</span>
+          </div>
+        </div>
+
+        <div class="panel-card crisis-card hidden" id="crisis-card">
+          <div class="panel-title">
+            <span id="crisis-tag">Floor Alert</span>
+            <span id="crisis-badge">ACTIVE</span>
+          </div>
+          <div class="crisis-headline" id="crisis-headline"></div>
+          <div class="crisis-desc" id="crisis-desc"></div>
+          <div class="crisis-effect" id="crisis-effect"></div>
+        </div>
+
+        <div class="panel-card log-card">
+          <div class="panel-title"><span>Congressional Record</span></div>
+          <div class="log-list" id="log-list"></div>
+        </div>
+      </div>
+
+      <div class="right-column">
+        <div class="panel-card" id="bloc-card">
+          <div class="panel-title">
+            <span>Selected Senate Bloc</span>
+            <span style="font-size: 9px; color: var(--parchment-dim);">Click chamber</span>
+          </div>
+          <div class="bloc-header">
+            <div class="bloc-name" id="bloc-name">Midwest Swing Moderates</div>
+          </div>
+          <div class="bloc-counts" id="bloc-counts"></div>
+          <div class="bloc-note" id="bloc-note"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Floor Strategy Actions</span>
+            <span id="ap-pill" style="color: var(--brass-bright);">4 AP</span>
+          </div>
+          <div class="action-grid">
+            <button class="action-btn" id="act-whip">
+              <div class="action-top">
+                <span class="action-title">1. Whip Committee Votes</span>
+                <span class="action-cost">1 AP</span>
+              </div>
+              <div class="action-sub" id="sub-whip">Persuade undecided moderates (+1–2 Yea, 0% teeth cost)</div>
+            </button>
+
+            <button class="action-btn" id="act-bargain">
+              <div class="action-top">
+                <span class="action-title">2. Backroom Bargain</span>
+                <span class="action-cost">2 AP</span>
+              </div>
+              <div class="action-sub" id="sub-bargain">Targeted concession (+2–3 Yea, -6% Enforcement)</div>
+            </button>
+
+            <button class="action-btn" id="act-press">
+              <div class="action-top">
+                <span class="action-title">3. Prime-Time Press</span>
+                <span class="action-cost">1 AP</span>
+              </div>
+              <div class="action-sub" id="sub-press">+8% Public Opinion &amp; counter active amendment/scandal</div>
+            </button>
+
+            <button class="action-btn" id="act-reinforce">
+              <div class="action-top">
+                <span class="action-title">4. Reinforce Enforcement</span>
+                <span class="action-cost">2 AP</span>
+              </div>
+              <div class="action-sub" id="sub-reinforce">+8% Enforcement Teeth (Title II &amp; Preclearance)</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="legend-plate">
+        <span class="legend-item"><i class="swatch" style="background: var(--coalition);"></i> Coalition (<b id="leg-yea">56</b>)</span>
+        <span class="legend-item"><i class="swatch" style="background: var(--undecided);"></i> Undecided (<b id="leg-und">25</b>)</span>
+        <span class="legend-item"><i class="swatch" style="background: var(--filibuster);"></i> Filibuster (<b id="leg-fil">19</b>)</span>
+      </div>
+
+      <div class="turn-controls">
+        <button class="primary-cta gold hidden" id="btn-cloture">★ CALL CLOTURE VOTE (67+)</button>
+        <button class="primary-cta" id="btn-next-day">NEXT FLOOR SESSION (+3 DAYS) ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title / How to Play Overlay -->
+  <div class="overlay-backdrop" id="title-overlay">
+    <div class="modal-card">
+      <img src="assets/sprites/capitol_dome_seal.png" alt="U.S. Capitol Seal" class="seal-img">
+      <div class="eyebrow">U.S. Capitol • 1964–1965 Legislative Floor</div>
+      <h1 class="modal-title">Breaking the Filibuster</h1>
+      <p class="modal-lead">
+        Serve as bipartisan congressional floor strategist. Assemble a <strong>67-vote two-thirds cloture coalition</strong>
+        before <strong>Day 60</strong> without gutting <strong>Enforcement Strength below 60%</strong> to pass the
+        <strong>Civil Rights Act (1964)</strong> and <strong>Voting Rights Act (1965)</strong> federal preclearance.
+      </p>
+
+      <div class="rules-grid">
+        <div class="rule-box">
+          <h4>1. Select &amp; Whip Senate Blocs</h4>
+          <p>Tap or click any bloc on the 100-seat Capitol floor. Spend Political Capital (AP) to whip moderate votes cleanly.</p>
+        </div>
+        <div class="rule-box">
+          <h4>2. Backroom Bargaining</h4>
+          <p>Offer committee concessions to flip 2–3 tough seats fast—but watch Enforcement Teeth so the bill isn't hollowed out.</p>
+        </div>
+        <div class="rule-box">
+          <h4>3. Prime-Time Press &amp; Marches</h4>
+          <p>Rally Public Opinion with televised briefings and Selma-to-Montgomery momentum to defeat opposition amendments &amp; scandals.</p>
+        </div>
+        <div class="rule-box">
+          <h4>4. Invoke Rule XXII Cloture</h4>
+          <p>Reach <strong>67/100 Yea</strong> with <strong>≥ 60% Enforcement</strong> before Day 60 ends, then strike the gavel to call Cloture!</p>
+        </div>
+      </div>
+
+      <button class="start-btn" id="btn-start">TAKE THE SENATE FLOOR</button>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Debrief Overlay -->
+  <div class="overlay-backdrop hidden" id="end-overlay">
+    <div class="modal-card">
+      <img src="assets/sprites/gavel_emblem.png" alt="Senate Gavel" class="seal-img">
+      <div class="eyebrow" id="end-eyebrow">Legislative Debrief</div>
+      <h2 class="modal-title" id="end-title">Cloture Invoked!</h2>
+      <p class="modal-lead" id="end-summary"></p>
+
+      <div class="debrief-stats">
+        <div class="debrief-cell">
+          <div class="val" id="end-votes">67</div>
+          <div class="lbl">Cloture Votes</div>
+        </div>
+        <div class="debrief-cell">
+          <div class="val" id="end-days">34</div>
+          <div class="lbl">Filibuster Day</div>
+        </div>
+        <div class="debrief-cell">
+          <div class="val" id="end-teeth">76%</div>
+          <div class="lbl">Enforcement</div>
+        </div>
+        <div class="debrief-cell">
+          <div class="val" id="end-opinion">72%</div>
+          <div class="lbl">Public Opinion</div>
+        </div>
+      </div>
+
+      <p class="modal-lead" id="end-history" style="font-size: 13px; color: #b9c9d8;"></p>
+      <button class="start-btn" id="btn-replay">PLAY NEW SESSION</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

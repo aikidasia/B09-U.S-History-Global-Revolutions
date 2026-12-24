@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Peaks of Gran Colombia</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'SpectralAtlas';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpectralAtlas';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: rgba(247, 238, 218, 0.94);
+      --parchment-deep: rgba(235, 221, 192, 0.96);
+      --ink: #2b1d12;
+      --ink-muted: #5b4330;
+      --gold: #c6922c;
+      --gold-bright: #e5b74d;
+      --navy: #1f3b5c;
+      --crimson: #8c2824;
+      --emerald: #2d5e43;
+      --border-sepia: rgba(94, 67, 40, 0.55);
+      --shadow-soft: 0 6px 20px rgba(24, 15, 8, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b2833;
+      font-family: 'SpectralAtlas', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--parchment);
+      border: 2px solid var(--border-sepia);
+      border-radius: 10px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow-soft), inset 0 0 0 1px rgba(255, 248, 232, 0.7);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      padding-right: 10px;
+      border-right: 1px solid rgba(94, 67, 40, 0.25);
+    }
+    .hud-stat:last-child {
+      padding-right: 0;
+      border-right: none;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .hud-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .cohesion-bar-wrap {
+      width: 84px;
+      height: 8px;
+      background: rgba(43, 29, 18, 0.18);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .cohesion-bar-fill {
+      height: 100%;
+      width: 78%;
+      background: linear-gradient(90deg, #b88424, #2d6a4f);
+      transition: width 0.25s ease;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-atlas {
+      font-family: 'SpectralAtlas', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      background: linear-gradient(180deg, #f9f1de, #e3d1ad);
+      border: 1.5px solid var(--border-sepia);
+      border-radius: 8px;
+      padding: 7px 12px;
+      min-height: 36px;
+      min-width: 36px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(24, 15, 8, 0.22);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-atlas:hover {
+      background: linear-gradient(180deg, #fff8e8, #eddcb8);
+      border-color: var(--gold);
+    }
+    .btn-atlas:active {
+      transform: translateY(1px);
+    }
+    .btn-atlas.active {
+      background: var(--navy);
+      color: #fdf6e3;
+      border-color: var(--gold-bright);
+    }
+    .btn-atlas.primary {
+      background: linear-gradient(180deg, #d7a33a, #a8761d);
+      color: #1f1309;
+      border-color: #6b470c;
+    }
+    .btn-atlas.primary:hover {
+      background: linear-gradient(180deg, #e5b74d, #ba8524);
+    }
+    .btn-atlas.danger {
+      background: linear-gradient(180deg, #a6342e, #7b201c);
+      color: #fdf6e3;
+      border-color: #4f1210;
+    }
+    .btn-atlas:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Directive Banner */
+    #directive-banner {
+      align-self: center;
+      margin-top: 6px;
+      background: rgba(31, 59, 92, 0.92);
+      color: #fdf6e3;
+      border: 1.5px solid var(--gold-bright);
+      border-radius: 20px;
+      padding: 5px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: var(--shadow-soft);
+      text-align: center;
+      max-width: min(540px, 88vw);
+    }
+
+    /* Bottom Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    /* Selected City / Region Drawer */
+    #city-drawer {
+      background: var(--parchment);
+      border: 2px solid var(--border-sepia);
+      border-radius: 12px;
+      padding: 12px 14px;
+      width: min(350px, 92vw);
+      box-shadow: var(--shadow-soft), inset 0 0 0 1px rgba(255, 248, 232, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid rgba(94, 67, 40, 0.25);
+      padding-bottom: 5px;
+      gap: 8px;
+    }
+
+    .drawer-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .drawer-sub {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: rgba(31, 59, 92, 0.14);
+      color: var(--navy);
+    }
+    .drawer-sub.royalist {
+      background: rgba(140, 40, 36, 0.16);
+      color: var(--crimson);
+    }
+    .drawer-sub.contested {
+      background: rgba(198, 146, 44, 0.28);
+      color: #6b470c;
+    }
+
+    .drawer-metrics {
+      display: flex;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+    .drawer-metrics strong {
+      color: var(--ink);
+    }
+
+    .drawer-section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .action-row .btn-atlas {
+      font-size: 13px;
+      padding: 6px 10px;
+      min-height: 36px;
+    }
+
+    /* Right-side Congress & Hazard Quick Dock */
+    #right-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    #btn-congress {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 15px;
+      border-radius: 12px;
+      border-width: 2px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    #btn-congress.pulse {
+      animation: pulseGold 1.4s infinite;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 183, 77, 0.8), var(--shadow-soft); }
+      50% { box-shadow: 0 0 0 10px rgba(229, 183, 77, 0), var(--shadow-soft); }
+    }
+
+    #btn-brace-hazard {
+      padding: 9px 14px;
+      font-size: 14px;
+      border-radius: 10px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    /* Fullscreen Overlays (Title, Congress Decree, Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 14, 9, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .parchment-modal {
+      background: linear-gradient(180deg, #faf2df, #ebdcb9);
+      border: 3px solid #75532c;
+      border-radius: 16px;
+      max-width: 640px;
+      width: 100%;
+      padding: 24px 26px;
+      box-shadow: 0 18px 48px rgba(10, 6, 3, 0.58), inset 0 0 0 2px rgba(255, 249, 232, 0.72);
+      text-align: center;
+      color: var(--ink);
+    }
+
+    .sun-crest {
+      font-size: 32px;
+      color: var(--gold);
+      line-height: 1;
+      margin-bottom: 6px;
+      text-shadow: 0 2px 4px rgba(43, 29, 18, 0.25);
+    }
+
+    .modal-title {
+      font-size: clamp(26px, 4.5vw, 40px);
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .modal-subtitle {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 0 0 14px 0;
+    }
+
+    .modal-body {
+      font-size: 16px;
+      line-height: 1.48;
+      color: #3a291a;
+      margin: 0 0 18px 0;
+    }
+
+    .decree-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .decree-card {
+      background: rgba(255, 250, 238, 0.85);
+      border: 2px solid var(--border-sepia);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .decree-card h3 {
+      margin: 0 0 4px 0;
+      font-size: 17px;
+      color: var(--navy);
+    }
+    .decree-card.centralized h3 {
+      color: var(--crimson);
+    }
+    .decree-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #3e2c1c;
+    }
+    .decree-effects {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      border-top: 1px dashed rgba(94, 67, 40, 0.3);
+      padding-top: 7px;
+    }
+
+    .title-cta {
+      font-size: 19px;
+      padding: 12px 30px;
+      min-height: 48px;
+      border-radius: 10px;
+      letter-spacing: 0.03em;
+    }
+
+    .control-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .summary-stats {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin: 14px 0 20px 0;
+    }
+    .summary-pill {
+      background: rgba(43, 29, 18, 0.08);
+      border: 1px solid var(--border-sepia);
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-width: 112px;
+    }
+    .summary-pill .hud-label { display: block; }
+    .summary-pill .hud-val { font-size: 20px; }
+
+    /* Toast Log */
+    #toast-stack {
+      position: fixed;
+      top: 118px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+      pointer-events: none;
+      max-width: min(290px, 76vw);
+    }
+
+    .toast-item {
+      background: rgba(43, 29, 18, 0.88);
+      color: #fdf6e3;
+      border-left: 4px solid var(--gold-bright);
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      animation: fadeInToast 0.2s ease;
+    }
+
+    @keyframes fadeInToast {
+      from { opacity: 0; transform: translateX(12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Mobile / narrow viewport responsiveness */
+    @media (max-width: 860px), (max-height: 460px) {
+      #ui-layer {
+        padding: 6px 8px;
+      }
+      .hud-group {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .hud-label {
+        font-size: 9px;
+      }
+      .hud-val {
+        font-size: 13px;
+      }
+      .cohesion-bar-wrap {
+        width: 52px;
+      }
+      #directive-banner {
+        font-size: 11px;
+        padding: 3px 10px;
+        margin-top: 3px;
+        max-width: min(460px, 92vw);
+      }
+      #city-drawer {
+        width: min(390px, 54vw);
+        padding: 7px 9px;
+        gap: 4px;
+      }
+      .drawer-header {
+        padding-bottom: 3px;
+      }
+      .drawer-title {
+        font-size: 15px;
+      }
+      .drawer-sub {
+        font-size: 10px;
+        padding: 1px 6px;
+      }
+      .drawer-metrics {
+        font-size: 11px;
+        gap: 8px;
+      }
+      .drawer-section-label {
+        font-size: 9px;
+        margin-top: 1px;
+      }
+      .action-row {
+        gap: 4px;
+      }
+      .action-row .btn-atlas {
+        font-size: 11px;
+        padding: 4px 7px;
+        min-height: 28px;
+      }
+      .btn-atlas {
+        font-size: 12px;
+        padding: 5px 8px;
+        min-height: 32px;
+      }
+      .parchment-modal {
+        padding: 14px 16px;
+        max-height: 92dvh;
+        overflow-y: auto;
+      }
+      .decree-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      #toast-stack {
+        top: auto;
+        bottom: 10px;
+        right: 10px;
+        max-width: 240px;
+      }
+      .toast-item {
+        font-size: 11px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group interactive">
+        <div class="hud-stat">
+          <span class="hud-label">Year</span>
+          <span class="hud-val" id="hud-year">1810</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Supply</span>
+          <span class="hud-val" id="hud-supply">120</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Union Cohesion</span>
+          <span class="hud-val" id="hud-cohesion">78%</span>
+          <div class="cohesion-bar-wrap"><div class="cohesion-bar-fill" id="hud-cohesion-bar"></div></div>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Cities</span>
+          <span class="hud-val" id="hud-cities">1 / 9</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-controls interactive">
+        <button class="btn-atlas" id="btn-pause" title="Pause / Resume (P)">Pause</button>
+        <button class="btn-atlas active" id="btn-speed-1" title="Normal Speed">1x</button>
+        <button class="btn-atlas" id="btn-speed-2" title="Fast Speed">2x</button>
+        <button class="btn-atlas" id="btn-mute" title="Toggle Audio">Sound</button>
+      </div>
+    </div>
+
+    <!-- Contextual Directive Banner -->
+    <div id="directive-banner" class="hidden">
+      Frontline Skirmish in the Valleys! Select Caracas and march on Angostura to secure the eastern pass.
+    </div>
+
+    <!-- Bottom Dock -->
+    <div id="hud-bottom" class="hidden">
+      <!-- City / Region Control Card -->
+      <div id="city-drawer" class="interactive">
+        <div class="drawer-header">
+          <h2 class="drawer-title" id="drawer-city-name">Caracas</h2>
+          <span class="drawer-sub" id="drawer-city-status">Republic</span>
+        </div>
+        <div class="drawer-metrics" id="drawer-metrics">
+          <span>Region: <strong>Venezuela</strong></span>
+          <span>Garrison: <strong>60</strong></span>
+          <span>Unrest: <strong>12%</strong></span>
+        </div>
+        <div class="drawer-section-label" id="drawer-march-label">Dispatch Column Along Pass</div>
+        <div class="action-row" id="drawer-march-actions"></div>
+        <div class="drawer-section-label" id="drawer-region-label">Regional Coalition &amp; Diplomacy</div>
+        <div class="action-row" id="drawer-region-actions"></div>
+      </div>
+
+      <!-- Right Dock: Hazard Mitigation & Constitutional Congress -->
+      <div id="right-dock" class="interactive">
+        <button class="btn-atlas danger hidden" id="btn-brace-hazard">Guide Through Hazard (-15 Supply)</button>
+        <button class="btn-atlas primary hidden" id="btn-congress">✦ Congress Decree Ready</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-stack"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="parchment-modal">
+      <div class="sun-crest">☀</div>
+      <h1 class="modal-title">Peaks of Gran Colombia</h1>
+      <div class="modal-subtitle">1810 – 1830 • Andean Liberation &amp; Constitutional Atlas</div>
+      <p class="modal-body">
+        Chart high-altitude supply marches across the Páramo de Pisba and snow-dusted Andean ridges from Caracas to Lima.
+        Rally Creole, Mestizo, and Indigenous coalitions, weather blizzards and flooded rivers, and balance federal autonomy
+        against centralized unity before mountain barriers fracture the republic.
+      </p>
+      <button class="btn-atlas primary title-cta" id="btn-start-game">Begin Campaign</button>
+      <div class="control-hint" id="title-control-hint">
+        Click cities to dispatch columns • Rally coalitions • Sign constitutional decrees
+      </div>
+    </div>
+  </div>
+
+  <!-- Constitutional Congress Decree Modal -->
+  <div id="decree-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="sun-crest">☀</div>
+      <div class="modal-subtitle" id="decree-year-label">Constitutional Congress • 1814</div>
+      <h2 class="modal-title" id="decree-title" style="font-size: 26px;">Charter of the Cordilleras</h2>
+      <p class="modal-body" id="decree-prompt" style="margin-bottom: 10px;"></p>
+      <div class="decree-grid">
+        <div class="decree-card federal">
+          <div>
+            <h3 id="decree-fed-title">Federal Charter</h3>
+            <p id="decree-fed-desc"></p>
+          </div>
+          <div>
+            <div class="decree-effects" id="decree-fed-effects"></div>
+            <button class="btn-atlas primary" id="btn-choose-federal" style="width: 100%; margin-top: 8px;">Sign Federal Article</button>
+          </div>
+        </div>
+        <div class="decree-card centralized">
+          <div>
+            <h3 id="decree-cen-title">Centralized Mandate</h3>
+            <p id="decree-cen-desc"></p>
+          </div>
+          <div>
+            <div class="decree-effects" id="decree-cen-effects"></div>
+            <button class="btn-atlas danger" id="btn-choose-centralized" style="width: 100%; margin-top: 8px;">Sign Centralized Article</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Chronicle Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="sun-crest" id="gameover-crest">☀</div>
+      <div class="modal-subtitle" id="gameover-subtitle">Campaign Chronicle</div>
+      <h2 class="modal-title" id="gameover-title">Gran Colombia United!</h2>
+      <p class="modal-body" id="gameover-body"></p>
+      <div class="summary-stats">
+        <div class="summary-pill">
+          <span class="hud-label">Year</span>
+          <span class="hud-val" id="end-year">1824</span>
+        </div>
+        <div class="summary-pill">
+          <span class="hud-label">Cities</span>
+          <span class="hud-val" id="end-cities">9 / 9</span>
+        </div>
+        <div class="summary-pill">
+          <span class="hud-label">Cohesion</span>
+          <span class="hud-val" id="end-cohesion">82%</span>
+        </div>
+        <div class="summary-pill">
+          <span class="hud-label">Score</span>
+          <span class="hud-val" id="end-score">4200</span>
+        </div>
+      </div>
+      <button class="btn-atlas primary title-cta" id="btn-restart-game">New Campaign</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
