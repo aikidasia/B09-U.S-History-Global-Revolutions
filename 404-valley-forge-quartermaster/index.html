@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Valley Forge Quartermaster</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f4e8d1;
+      --parchment-dark: #e2cfa9;
+      --parchment-deep: #cdb484;
+      --ink: #261b14;
+      --ink-muted: #5a4636;
+      --navy: #1d3557;
+      --navy-light: #2b4c7e;
+      --crimson: #9e2a2b;
+      --crimson-bright: #c43c3d;
+      --pine: #2d5a3d;
+      --amber: #d48224;
+      --gold: #c9982c;
+      --shadow: 0 4px 14px rgba(20, 14, 10, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1c2229;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top Status Bar */
+    #top-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(244, 232, 209, 0.96), rgba(226, 207, 169, 0.96));
+      border: 2px solid #7c5c3b;
+      border-radius: 6px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .date-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 128px;
+      border-right: 1px solid rgba(90, 70, 54, 0.35);
+      padding-right: 10px;
+    }
+
+    .date-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.1;
+    }
+
+    .date-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.2;
+    }
+
+    .metrics-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .metric-pill {
+      display: flex;
+      flex-direction: column;
+      min-width: 96px;
+      flex: 0 1 124px;
+    }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 2px;
+    }
+
+    .metric-bar {
+      height: 8px;
+      background: rgba(38, 27, 20, 0.16);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(38, 27, 20, 0.25);
+    }
+
+    .metric-fill {
+      height: 100%;
+      width: 50%;
+      transition: width 0.22s ease, background-color 0.25s ease;
+    }
+
+    .fill-morale { background: #2d6a4f; }
+    .fill-morale.warn { background: #d48224; }
+    .fill-morale.danger { background: #b52a2b; }
+    .fill-rations { background: #b87324; }
+    .fill-sanitation { background: #3b7ea1; }
+    .fill-drill { background: #2b4c7e; }
+    .fill-alliance { background: linear-gradient(90deg, #2b4c7e, #d4a843); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: var(--parchment);
+      border: 1.5px solid #7c5c3b;
+      border-radius: 5px;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 10px;
+      min-height: 36px;
+      min-width: 36px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: #fff6e5; }
+    .icon-btn:active { transform: translateY(1px); }
+
+    /* Middle Toast / Alert Strip */
+    #middle-strip {
+      position: fixed;
+      top: max(66px, calc(env(safe-area-inset-top) + 60px));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      pointer-events: none;
+      width: min(680px, 92vw);
+      z-index: 12;
+    }
+
+    #discipline-banner {
+      background: rgba(158, 42, 43, 0.94);
+      color: #fff6e8;
+      border: 2px solid #f4c675;
+      border-radius: 6px;
+      padding: 5px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    #event-toast {
+      background: rgba(34, 24, 18, 0.88);
+      color: var(--parchment);
+      border: 1.5px solid var(--gold);
+      border-radius: 6px;
+      padding: 5px 14px;
+      font-size: 14px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      max-width: min(640px, 92vw);
+      transition: opacity 0.25s ease;
+    }
+
+    #selection-hint {
+      background: rgba(29, 53, 87, 0.92);
+      color: #f4e8d1;
+      border: 1.5px solid #d4a843;
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+    }
+
+    /* Bottom Command Dock */
+    #bottom-dock {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: minmax(210px, 1.15fr) minmax(260px, 1.45fr) minmax(175px, 0.9fr);
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .board-panel {
+      background: linear-gradient(180deg, rgba(244, 232, 209, 0.96), rgba(226, 207, 169, 0.96));
+      border: 2px solid #7c5c3b;
+      border-radius: 6px;
+      padding: 7px 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+      border-bottom: 1px solid rgba(90, 70, 54, 0.28);
+      padding-bottom: 3px;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--ink-muted);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .cmd-btn {
+      flex: 1;
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1.5px solid #6b4e31;
+      background: linear-gradient(180deg, #faf1df, #e5d2ad);
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .cmd-btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+      border-color: var(--navy);
+    }
+
+    .cmd-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .cmd-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .cmd-btn .btn-sub {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 1px;
+    }
+
+    .cmd-btn.active {
+      background: linear-gradient(180deg, #2b4c7e, #1d3557);
+      color: #f8eed9;
+      border-color: #d4a843;
+    }
+    .cmd-btn.active .btn-sub {
+      color: #e4d4b5;
+    }
+
+    .cmd-btn.btn-envoy {
+      background: linear-gradient(180deg, #2b4c7e, #1a304d);
+      color: #fdf3dc;
+      border-color: #d4a843;
+    }
+    .cmd-btn.btn-envoy .btn-sub {
+      color: #f0d797;
+    }
+
+    .cmd-btn.btn-alert {
+      border-color: var(--crimson);
+      box-shadow: 0 0 0 2px rgba(196, 60, 61, 0.35);
+    }
+
+    /* Fullscreen Overlays (Title, Tutorial, Victory/Defeat) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(18, 24, 32, 0.54);
+      backdrop-filter: blur(2px);
+      pointer-events: auto;
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #f7ecd6, #e5d2ae);
+      border: 3px solid #6b4e31;
+      outline: 2px solid rgba(212, 168, 67, 0.55);
+      outline-offset: -7px;
+      border-radius: 10px;
+      padding: 22px 26px;
+      max-width: 580px;
+      width: 100%;
+      box-shadow: 0 14px 36px rgba(10, 8, 6, 0.62);
+      text-align: center;
+      color: var(--ink);
+    }
+
+    .card-eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: clamp(28px, 4.4vw, 42px);
+      font-weight: 700;
+      color: var(--navy);
+      margin: 0 0 8px 0;
+      line-height: 1.08;
+    }
+
+    .card-lead {
+      font-size: 16px;
+      line-height: 1.42;
+      color: #3a2a1f;
+      margin: 0 0 14px 0;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0 18px 0;
+      text-align: left;
+    }
+
+    .guide-item {
+      background: rgba(255, 250, 238, 0.62);
+      border: 1px solid rgba(107, 78, 49, 0.35);
+      border-radius: 6px;
+      padding: 9px 10px;
+    }
+
+    .guide-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 14px;
+      color: var(--navy);
+    }
+
+    .guide-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.32;
+      color: var(--ink-muted);
+    }
+
+    .primary-cta {
+      background: linear-gradient(180deg, #2b4c7e, #1a304d);
+      color: #fdf4e1;
+      border: 2px solid #d4a843;
+      border-radius: 7px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 20px;
+      font-weight: 700;
+      padding: 12px 32px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 25, 40, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover { filter: brightness(1.1); }
+    .primary-cta:active { transform: translateY(1px); }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px 0;
+    }
+
+    .stat-box {
+      background: rgba(255, 250, 238, 0.65);
+      border: 1px solid rgba(107, 78, 49, 0.35);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .stat-box .label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-box .value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* Compact Landscape Phone & Narrow Editor Pane Responsive Rules */
+    @media (max-width: 900px) {
+      #top-bar {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .date-box {
+        min-width: 102px;
+        padding-right: 6px;
+      }
+      .date-title { font-size: 14px; }
+      .metric-pill { min-width: 78px; flex: 0 1 98px; }
+      .metric-head { font-size: 11px; }
+      #bottom-dock {
+        grid-template-columns: 1.05fr 1.35fr 0.85fr;
+        gap: 6px;
+      }
+      .board-panel { padding: 5px 7px; gap: 4px; }
+      .panel-title { font-size: 11px; }
+      .panel-sub { display: none; }
+      .cmd-btn { font-size: 12px; padding: 4px 5px; min-height: 40px; }
+      .cmd-btn .btn-sub { font-size: 10px; }
+      .guide-grid { grid-template-columns: 1fr; gap: 6px; }
+      .parchment-card { padding: 14px 18px; max-height: 92dvh; overflow-y: auto; }
+    }
+
+    @media (max-height: 440px) {
+      #ui-layer { padding: 4px 8px; }
+      #top-bar { padding: 3px 8px; }
+      .date-sub { display: none; }
+      .board-panel { padding: 4px 6px; gap: 3px; }
+      .panel-title { font-size: 11px; padding-bottom: 2px; }
+      .cmd-btn { min-height: 36px; padding: 3px 5px; font-size: 11.5px; }
+      .cmd-btn .btn-sub { display: none; }
+      .card-lead { font-size: 14px; margin-bottom: 8px; }
+      .guide-grid { grid-template-columns: repeat(3, 1fr); margin: 8px 0 10px 0; }
+      .guide-item { padding: 6px 8px; }
+      .guide-item h4 { font-size: 12px; }
+      .guide-item p { font-size: 11px; }
+      .primary-cta { padding: 8px 24px; font-size: 17px; min-height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- TOP STATUS BAR -->
+    <header id="top-bar" class="hud-hidden" aria-label="Campaign Status">
+      <div class="date-box">
+        <div id="hud-date" class="date-title">Dec 19, 1777</div>
+        <div id="hud-troops" class="date-sub">Troops: 11,000</div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-pill">
+          <div class="metric-head"><span>Morale</span><span id="val-morale">72%</span></div>
+          <div class="metric-bar"><div id="bar-morale" class="metric-fill fill-morale" style="width:72%"></div></div>
+        </div>
+        <div class="metric-pill">
+          <div class="metric-head"><span>Rations</span><span id="val-rations">65</span></div>
+          <div class="metric-bar"><div id="bar-rations" class="metric-fill fill-rations" style="width:65%"></div></div>
+        </div>
+        <div class="metric-pill">
+          <div class="metric-head"><span>Sanitation</span><span id="val-sanitation">70%</span></div>
+          <div class="metric-bar"><div id="bar-sanitation" class="metric-fill fill-sanitation" style="width:70%"></div></div>
+        </div>
+        <div class="metric-pill">
+          <div class="metric-head"><span>Drill</span><span id="val-drill">25%</span></div>
+          <div class="metric-bar"><div id="bar-drill" class="metric-fill fill-drill" style="width:25%"></div></div>
+        </div>
+        <div class="metric-pill">
+          <div class="metric-head"><span>French Alliance</span><span id="val-alliance">18%</span></div>
+          <div class="metric-bar"><div id="bar-alliance" class="metric-fill fill-alliance" style="width:18%"></div></div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-pause" class="icon-btn" title="Pause / Resume (P)">Pause</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)">Sound</button>
+      </div>
+    </header>
+
+    <!-- MIDDLE CONTEXTUAL BANNERS -->
+    <div id="middle-strip" class="hud-hidden">
+      <div id="discipline-banner" class="hud-hidden">Discipline Breakdown! Troops grumbling &amp; dueling — Boost Rations to restore order!</div>
+      <div id="selection-hint" class="hud-hidden">Wagon selected — Click or tap anywhere on the map to set a safe detour waypoint.</div>
+      <div id="event-toast" class="hud-hidden"></div>
+    </div>
+
+    <!-- BOTTOM COMMAND DOCK -->
+    <footer id="bottom-dock" class="hud-hidden" aria-label="Quartermaster Commands">
+      <!-- Supply Convoys -->
+      <section class="board-panel">
+        <div class="panel-title">
+          <span>Supply Convoys</span>
+          <span class="panel-sub">Click depot or route</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-depot-lancaster" class="cmd-btn">
+            <span>Lancaster</span>
+            <span class="btn-sub">Rations</span>
+          </button>
+          <button id="btn-depot-reading" class="cmd-btn">
+            <span>Reading</span>
+            <span class="btn-sub">Wood &amp; Wool</span>
+          </button>
+          <button id="btn-depot-york" class="cmd-btn">
+            <span>York</span>
+            <span class="btn-sub">Powder &amp; Gear</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Camp Morale Board -->
+      <section class="board-panel">
+        <div class="panel-title">
+          <span>Camp Morale Board</span>
+          <span id="hud-fatigue" class="panel-sub">Fatigue: 15%</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-rations-mode" class="cmd-btn">
+            <span id="lbl-rations-mode">Standard Rations</span>
+            <span id="sub-rations-mode" class="btn-sub">Tap to cycle</span>
+          </button>
+          <button id="btn-sanitation" class="cmd-btn">
+            <span>Sanitation Sweep</span>
+            <span class="btn-sub">-10 Rations</span>
+          </button>
+          <button id="btn-drill" class="cmd-btn">
+            <span>Steuben Drill</span>
+            <span class="btn-sub">+Drill / +Fatigue</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Paris Diplomacy -->
+      <section class="board-panel">
+        <div class="panel-title">
+          <span>Paris Diplomacy</span>
+          <span id="hud-saratoga" class="panel-sub">Saratoga +15%</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-envoy" class="cmd-btn btn-envoy">
+            <span id="lbl-envoy">Send Paris Envoy</span>
+            <span id="sub-envoy" class="btn-sub">Ready (-12 Rations)</span>
+          </button>
+        </div>
+      </section>
+    </footer>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="parchment-card">
+      <div class="card-eyebrow">Winter 1777–1778 • Continental Logistics</div>
+      <h1 class="card-title">Valley Forge Quartermaster</h1>
+      <p class="card-lead">
+        Hold the Continental Army together through the harsh Pennsylvania winter. Route supply wagons around British patrols, maintain sanitation and Baron von Steuben's drill readiness, and time envoys to Paris to secure the Franco-American alliance for Yorktown.
+      </p>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <h4>1. Route Convoys</h4>
+          <p>Tap depots to dispatch wagons. Toggle <strong>Direct</strong> vs <strong>Detour</strong> paths, or tap a moving wagon and tap the map to steer around British patrols.</p>
+        </div>
+        <div class="guide-item">
+          <h4>2. Hold Camp Order</h4>
+          <p>Run <strong>Sanitation Sweeps</strong> and <strong>Steuben Drill</strong>. If morale drops or fatigue spikes, troops grumble and duel — boost rations to restore discipline.</p>
+        </div>
+        <div class="guide-item">
+          <h4>3. Win French Aid</h4>
+          <p>Launch <strong>Paris Envoys</strong> when Morale &amp; Drill are high to leverage Saratoga and reach <strong>100% Alliance</strong>.</p>
+        </div>
+      </div>
+      <button id="btn-start" class="primary-cta">Take Command</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER / VICTORY OVERLAY -->
+  <div id="end-modal" class="modal-backdrop hud-hidden">
+    <div class="parchment-card">
+      <div id="end-eyebrow" class="card-eyebrow">Campaign Dispatch</div>
+      <h2 id="end-title" class="card-title">Franco-American Alliance Secured!</h2>
+      <p id="end-desc" class="card-lead"></p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <div class="label">Winter Date</div>
+          <div id="end-date" class="value">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">French Alliance</div>
+          <div id="end-alliance" class="value">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Convoys Delivered</div>
+          <div id="end-delivered" class="value">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Quartermaster Score</div>
+          <div id="end-score" class="value">—</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="primary-cta">New Winter Campaign</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

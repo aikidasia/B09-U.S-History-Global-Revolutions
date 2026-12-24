@@ -1,0 +1,188 @@
+import type { PortConfig, StageConfig } from '../types';
+
+export const COLONIAL_PORTS: PortConfig[] = [
+  {
+    id: 'portsmouth',
+    name: 'Portsmouth',
+    colony: 'NH',
+    u: 0.855,
+    v: 0.165,
+    labelOffset: { x: -58, y: 2 },
+  },
+  {
+    id: 'salem',
+    name: 'Salem',
+    colony: 'MA',
+    u: 0.805,
+    v: 0.22,
+    labelOffset: { x: 46, y: 4 },
+  },
+  {
+    id: 'boston',
+    name: 'Boston',
+    colony: 'MA',
+    u: 0.748,
+    v: 0.268,
+    labelOffset: { x: -46, y: -14 },
+    isHub: true,
+  },
+  {
+    id: 'newport',
+    name: 'Newport',
+    colony: 'RI',
+    u: 0.708,
+    v: 0.348,
+    labelOffset: { x: 48, y: 12 },
+  },
+  {
+    id: 'newhaven',
+    name: 'New Haven',
+    colony: 'CT',
+    u: 0.642,
+    v: 0.278,
+    labelOffset: { x: -24, y: -34 },
+  },
+  {
+    id: 'newyork',
+    name: 'New York',
+    colony: 'NY',
+    u: 0.592,
+    v: 0.348,
+    labelOffset: { x: 48, y: 14 },
+  },
+  {
+    id: 'philadelphia',
+    name: 'Philadelphia',
+    colony: 'PA',
+    u: 0.518,
+    v: 0.388,
+    labelOffset: { x: -56, y: -16 },
+    isHub: true,
+  },
+  {
+    id: 'annapolis',
+    name: 'Annapolis',
+    colony: 'MD',
+    u: 0.462,
+    v: 0.46,
+    labelOffset: { x: -52, y: -12 },
+  },
+  {
+    id: 'williamsburg',
+    name: 'Williamsburg',
+    colony: 'VA',
+    u: 0.425,
+    v: 0.542,
+    labelOffset: { x: -62, y: -4 },
+  },
+  {
+    id: 'norfolk',
+    name: 'Norfolk',
+    colony: 'VA',
+    u: 0.502,
+    v: 0.585,
+    labelOffset: { x: 48, y: 8 },
+  },
+  {
+    id: 'newbern',
+    name: 'New Bern',
+    colony: 'NC',
+    u: 0.422,
+    v: 0.672,
+    labelOffset: { x: 52, y: 8 },
+  },
+  {
+    id: 'charleston',
+    name: 'Charleston',
+    colony: 'SC',
+    u: 0.328,
+    v: 0.742,
+    labelOffset: { x: 54, y: 10 },
+    isHub: true,
+  },
+  {
+    id: 'savannah',
+    name: 'Savannah',
+    colony: 'GA',
+    u: 0.232,
+    v: 0.802,
+    labelOffset: { x: 52, y: 2 },
+  },
+];
+
+/** Post-road connections linking the 13 ports along the Atlantic post network */
+export const POST_ROADS: Array<[string, string]> = [
+  ['portsmouth', 'salem'],
+  ['salem', 'boston'],
+  ['boston', 'newport'],
+  ['boston', 'newhaven'],
+  ['newport', 'newhaven'],
+  ['newhaven', 'newyork'],
+  ['newport', 'newyork'],
+  ['newyork', 'philadelphia'],
+  ['philadelphia', 'annapolis'],
+  ['annapolis', 'williamsburg'],
+  ['annapolis', 'norfolk'],
+  ['williamsburg', 'norfolk'],
+  ['williamsburg', 'newbern'],
+  ['norfolk', 'newbern'],
+  ['newbern', 'charleston'],
+  ['charleston', 'savannah'],
+];
+
+export const STAGES: StageConfig[] = [
+  {
+    index: 0,
+    yearLabel: '1765',
+    actName: 'The Stamp Act',
+    threshold: 62,
+    pressureRate: 2.1,
+    decayRate: 1.5,
+    maxPatrols: 1,
+    maxWeather: 1,
+    eventInterval: 11,
+    introMessage:
+      'Parliament has enacted the Stamp Act! Dispatch express riders from Boston, Philadelphia, and Charleston to synchronize non-importation.',
+    repealHeadline: 'Stamp Act Repealed!',
+    repealSummary:
+      'London merchants flooded Parliament with petitions as colonial non-importation halted British exports. Your Committees of Correspondence held firm without fracture!',
+  },
+  {
+    index: 1,
+    yearLabel: '1767–1770',
+    actName: 'The Townshend Duties',
+    threshold: 74,
+    pressureRate: 2.8,
+    decayRate: 1.9,
+    maxPatrols: 2,
+    maxWeather: 2,
+    eventInterval: 9.5,
+    introMessage:
+      'New customs duties target tea, glass, paper, and lead. Daughters of Liberty spinning bees are rising—use Cipher Mail to evade Royal patrols!',
+    repealHeadline: 'Townshend Duties Repealed!',
+    repealSummary:
+      'Homespun textiles replaced imported cloth across the seaboard, forcing Parliament to repeal every Townshend duty save the symbolic tax on tea.',
+  },
+  {
+    index: 2,
+    yearLabel: '1773–1775',
+    actName: 'Tea & Coercive Acts',
+    threshold: 84,
+    pressureRate: 3.4,
+    decayRate: 2.3,
+    maxPatrols: 3,
+    maxWeather: 2,
+    eventInterval: 8.5,
+    introMessage:
+      'Royal Governors have tightened customs blockades across the coast! Use Decoy Riders to break patrols and unite all 13 ports in the Continental Association.',
+    repealHeadline: 'Colonial Solidarity Achieved!',
+    repealSummary:
+      'From Portsmouth to Savannah, your express riders forged an unbroken network of Committees of Correspondence—sustaining the Continental boycott without premature fracture!',
+  },
+];
+
+export const DISPATCH_COSTS = {
+  standard: 0,
+  cipher: 1,
+  decoy: 2,
+} as const;

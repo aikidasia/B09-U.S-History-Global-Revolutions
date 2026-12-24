@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>The Federal Ledger</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --emerald-deep: #0b261d;
+      --emerald-mid: #143d2e;
+      --emerald-light: #1e5742;
+      --parchment: #f5ebd4;
+      --parchment-dark: #e6d5b2;
+      --parchment-ink: #1e1812;
+      --parchment-muted: #544636;
+      --gold: #c99a3b;
+      --gold-bright: #eab955;
+      --gold-dim: #8c6823;
+      --crimson: #8f2424;
+      --crimson-bright: #c43c3c;
+      --emerald-accent: #1d7a53;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d0907;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment-ink);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* ==================== TITLE OVERLAY ==================== */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(11, 38, 29, 0.35), rgba(10, 7, 5, 0.78));
+      transition: opacity 0.35s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-plaque {
+      pointer-events: auto;
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(165deg, #f7efdc 0%, #eadac0 100%);
+      border: 3px solid var(--gold);
+      box-shadow:
+        0 0 0 6px var(--emerald-deep),
+        0 0 0 8px var(--gold-dim),
+        0 24px 60px rgba(0, 0, 0, 0.75);
+      padding: 28px 34px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-plaque::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(140, 104, 35, 0.55);
+      pointer-events: none;
+    }
+
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--emerald-mid);
+      margin-bottom: 8px;
+    }
+
+    .title-main {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--emerald-deep);
+      margin: 0 0 6px 0;
+      letter-spacing: 0.5px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .title-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 12px auto 14px;
+      color: var(--gold-dim);
+      font-size: 14px;
+    }
+
+    .title-divider::before,
+    .title-divider::after {
+      content: '';
+      height: 1px;
+      width: 72px;
+      background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--parchment-ink);
+      margin: 0 auto 20px;
+      max-width: 440px;
+    }
+
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 46px;
+      padding: 12px 28px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #fff9ec;
+      background: linear-gradient(180deg, #1b523d 0%, #0e3124 100%);
+      border: 2px solid var(--gold-bright);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(234, 185, 85, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-gold:hover, .btn-gold:focus-visible {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 20px rgba(201, 154, 59, 0.45), inset 0 1px 0 rgba(255, 224, 130, 0.7);
+      outline: none;
+    }
+
+    .btn-gold:active {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .title-hint {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--parchment-muted);
+    }
+
+    /* ==================== TOP HUD BAR ==================== */
+    #hud-bar {
+      display: none;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding-left: 44px; /* safe clearance for host Play menu on phones */
+      z-index: 15;
+    }
+
+    #hud-bar.visible {
+      display: flex;
+    }
+
+    .hud-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .metric-plate {
+      pointer-events: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(14, 42, 31, 0.94) 0%, rgba(9, 28, 21, 0.96) 100%);
+      border: 1.5px solid var(--gold-dim);
+      border-radius: 3px;
+      padding: 5px 10px;
+      min-width: 118px;
+      flex: 1 1 118px;
+      max-width: 195px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      color: var(--parchment);
+      cursor: help;
+    }
+
+    .metric-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #d9c496;
+      white-space: nowrap;
+    }
+
+    .metric-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff6df;
+      white-space: nowrap;
+    }
+
+    .metric-bar-bg {
+      margin-top: 4px;
+      height: 5px;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(201, 154, 59, 0.35);
+      overflow: hidden;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      width: 50%;
+      background: var(--gold-bright);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
+    .metric-sub {
+      font-size: 10.5px;
+      color: var(--gold-bright);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-delta {
+      position: absolute;
+      right: 8px;
+      bottom: -12px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 2px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease, transform 0.6s ease;
+      transform: translateY(-4px);
+    }
+
+    .metric-delta.show {
+      opacity: 1;
+      transform: translateY(2px);
+    }
+
+    .metric-delta.pos {
+      background: #175c3e;
+      color: #d7ffea;
+      border: 1px solid #48c78e;
+    }
+
+    .metric-delta.neg {
+      background: #7a1d1d;
+      color: #ffdada;
+      border: 1px solid #e06c6c;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .year-badge {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #f5ebd4, #e3d0a8);
+      border: 1.5px solid var(--gold);
+      color: var(--emerald-deep);
+      padding: 5px 10px;
+      border-radius: 3px;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    .year-num {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .year-ch {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--parchment-muted);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      background: rgba(14, 42, 31, 0.94);
+      border: 1.5px solid var(--gold-dim);
+      border-radius: 3px;
+      color: var(--gold-bright);
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      transition: filter 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      filter: brightness(1.18);
+    }
+
+    /* ==================== MAIN WORKSPACE AREA ==================== */
+    #workspace-row {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding-top: 8px;
+      gap: 12px;
+    }
+
+    /* Engraved Policy Folio (Right side over desk) */
+    #policy-folio {
+      display: none;
+      flex-direction: column;
+      width: min(490px, 50vw);
+      max-height: calc(100dvh - 86px);
+      background: linear-gradient(170deg, rgba(246, 237, 215, 0.97) 0%, rgba(233, 217, 184, 0.97) 100%);
+      border: 2.5px solid var(--gold);
+      box-shadow:
+        0 0 0 4px var(--emerald-deep),
+        0 14px 36px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #policy-folio.visible {
+      display: flex;
+    }
+
+    .folio-header {
+      background: linear-gradient(180deg, var(--emerald-mid) 0%, var(--emerald-deep) 100%);
+      color: var(--parchment);
+      padding: 10px 16px;
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .folio-ch-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+
+    .folio-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 2px 0 0 0;
+      line-height: 1.18;
+      color: #fff8e6;
+    }
+
+    .folio-body {
+      padding: 10px 15px;
+      overflow-y: auto;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .folio-brief {
+      font-size: 13px;
+      line-height: 1.38;
+      color: var(--parchment-ink);
+      margin: 0;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed rgba(140, 104, 35, 0.45);
+    }
+
+    .crisis-alert {
+      background: rgba(143, 36, 36, 0.12);
+      border-left: 3px solid var(--crimson);
+      padding: 6px 10px;
+      font-size: 12.5px;
+      color: #5e1515;
+      line-height: 1.35;
+    }
+
+    .control-block {
+      background: rgba(255, 252, 244, 0.62);
+      border: 1px solid rgba(140, 104, 35, 0.42);
+      padding: 7px 10px;
+      border-radius: 2px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .control-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+    }
+
+    .control-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--emerald-mid);
+      background: rgba(201, 154, 59, 0.2);
+      padding: 1px 6px;
+      border-radius: 2px;
+    }
+
+    .control-tip {
+      font-size: 12px;
+      line-height: 1.32;
+      color: var(--parchment-muted);
+      margin-bottom: 6px;
+    }
+
+    /* Engraved Range Slider */
+    input[type="range"].ledger-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: linear-gradient(90deg, var(--emerald-deep), var(--gold-dim));
+      border-radius: 4px;
+      outline: none;
+      margin: 4px 0;
+    }
+
+    input[type="range"].ledger-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe094, #b58428);
+      border: 2px solid var(--emerald-deep);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    input[type="range"].ledger-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe094, #b58428);
+      border: 2px solid var(--emerald-deep);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: var(--parchment-muted);
+    }
+
+    /* Choice buttons */
+    .choice-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .choice-grid.two-col {
+      flex-direction: row;
+    }
+
+    .choice-btn {
+      flex: 1 1 0;
+      text-align: left;
+      padding: 8px 10px;
+      min-height: 44px;
+      background: #f9f2e1;
+      border: 1.5px solid rgba(140, 104, 35, 0.55);
+      border-radius: 2px;
+      cursor: pointer;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment-ink);
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      background: #fff9eb;
+      border-color: var(--gold);
+    }
+
+    .choice-btn.selected {
+      background: linear-gradient(180deg, #164433 0%, #0d2b20 100%);
+      border-color: var(--gold-bright);
+      color: #fff8e6;
+      box-shadow: inset 0 0 0 1px rgba(234, 185, 85, 0.4);
+    }
+
+    .choice-btn-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: block;
+      line-height: 1.2;
+    }
+
+    .choice-btn-sub {
+      font-size: 11.5px;
+      opacity: 0.86;
+      display: block;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    /* Toggle checkbox clause */
+    .clause-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 7px 10px;
+      background: #f9f2e1;
+      border: 1.5px solid rgba(140, 104, 35, 0.5);
+      cursor: pointer;
+    }
+
+    .clause-toggle.active {
+      background: rgba(20, 61, 46, 0.14);
+      border-color: var(--emerald-mid);
+    }
+
+    .clause-box {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--emerald-mid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: transparent;
+      flex-shrink: 0;
+    }
+
+    .clause-toggle.active .clause-box {
+      background: var(--emerald-mid);
+    }
+
+    /* Projected impact bar */
+    .forecast-strip {
+      background: rgba(11, 38, 29, 0.08);
+      border-top: 1px solid rgba(140, 104, 35, 0.45);
+      border-bottom: 1px solid rgba(140, 104, 35, 0.45);
+      padding: 7px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .forecast-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--emerald-deep);
+      letter-spacing: 0.7px;
+    }
+
+    .forecast-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .f-chip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(30, 24, 18, 0.08);
+      color: var(--parchment-ink);
+    }
+
+    .f-chip.pos {
+      background: rgba(23, 110, 72, 0.18);
+      color: #0e4a2f;
+    }
+
+    .f-chip.neg {
+      background: rgba(158, 36, 36, 0.16);
+      color: #781717;
+    }
+
+    .folio-footer {
+      padding: 10px 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(226, 210, 176, 0.65);
+    }
+
+    .folio-footer .btn-gold {
+      width: 100%;
+      font-size: 16px;
+      padding: 10px 18px;
+    }
+
+    /* ==================== RESOLUTION OVERLAY ==================== */
+    #resolution-card {
+      display: none;
+      flex-direction: column;
+      width: min(480px, 50vw);
+      background: linear-gradient(170deg, #faf2df 0%, #ead8b2 100%);
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 0 0 4px var(--emerald-deep), 0 18px 42px rgba(0, 0, 0, 0.65);
+      padding: 16px 20px;
+      gap: 10px;
+    }
+
+    #resolution-card.visible {
+      display: flex;
+    }
+
+    .res-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 3px 8px;
+      background: var(--emerald-deep);
+      color: var(--gold-bright);
+      border: 1px solid var(--gold);
+    }
+
+    .res-badge.warn {
+      background: var(--crimson);
+      color: #ffe8d6;
+    }
+
+    .res-headline {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      margin: 0;
+      line-height: 1.18;
+    }
+
+    .res-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--parchment-ink);
+      margin: 0;
+    }
+
+    .res-deltas {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      background: rgba(11, 38, 29, 0.08);
+      padding: 8px 10px;
+      border: 1px solid rgba(140, 104, 35, 0.35);
+    }
+
+    .res-delta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    .res-delta-val {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+    }
+
+    .res-delta-val.pos { color: #12613e; }
+    .res-delta-val.neg { color: #961d1d; }
+
+    .res-note {
+      font-size: 12.5px;
+      font-style: italic;
+      color: var(--parchment-muted);
+      border-left: 2.5px solid var(--gold);
+      padding-left: 9px;
+      margin: 0;
+    }
+
+    /* ==================== MODAL (GUIDE & ENDGAME) ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 12, 10, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      pointer-events: auto;
+      max-width: 560px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, #faf2df 0%, #ead8b2 100%);
+      border: 3px solid var(--gold);
+      box-shadow: 0 0 0 5px var(--emerald-deep), 0 24px 60px rgba(0, 0, 0, 0.8);
+      padding: 22px 26px;
+      color: var(--parchment-ink);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 6px 0;
+      font-size: 26px;
+      color: var(--emerald-deep);
+    }
+
+    .end-grade-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 12px 0;
+      padding: 12px;
+      background: rgba(11, 38, 29, 0.09);
+      border: 1px solid rgba(140, 104, 35, 0.45);
+    }
+
+    .grade-seal {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f5cd70, #a87620);
+      border: 3px solid var(--emerald-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .end-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .end-stat {
+      background: rgba(255, 252, 244, 0.7);
+      border: 1px solid rgba(140, 104, 35, 0.35);
+      padding: 8px 10px;
+    }
+
+    .end-stat-k {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      color: var(--parchment-muted);
+    }
+
+    .end-stat-v {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+    }
+
+    .guide-list {
+      margin: 10px 0 16px;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.48;
+    }
+
+    .guide-list li {
+      margin-bottom: 6px;
+    }
+
+    /* Tooltip toast */
+    #hud-tooltip {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      max-width: 440px;
+      background: rgba(11, 38, 29, 0.96);
+      color: #fff6df;
+      border: 1.5px solid var(--gold);
+      padding: 8px 14px;
+      font-size: 13px;
+      line-height: 1.35;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      display: none;
+      text-align: center;
+    }
+
+    #hud-tooltip.visible {
+      display: block;
+    }
+
+    /* ==================== RESPONSIVE ADJUSTMENTS ==================== */
+    @media (max-width: 900px) {
+      #hud-bar {
+        padding-left: 36px;
+        gap: 5px;
+      }
+      .hud-metrics {
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      .metric-plate {
+        min-width: 0;
+        flex: 1 1 0;
+        padding: 4px 6px;
+      }
+      .metric-top {
+        gap: 4px;
+      }
+      .metric-label {
+        font-size: 9px;
+        letter-spacing: 0.3px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .metric-value { font-size: 12px; }
+      .metric-sub { display: none; }
+      #policy-folio, #resolution-card {
+        width: min(440px, 55vw);
+      }
+      .folio-title { font-size: 16px; }
+      .folio-brief { font-size: 12px; }
+    }
+
+    @media (max-height: 440px) {
+      /* Compact landscape phone (844x390) */
+      #ui-overlay {
+        padding: 6px 10px;
+      }
+      .metric-plate {
+        padding: 3px 7px;
+      }
+      .metric-bar-bg { margin-top: 2px; height: 4px; }
+      .metric-sub { display: none; }
+      .year-badge { min-height: 36px; padding: 3px 8px; }
+      .icon-btn { min-width: 38px; min-height: 38px; }
+      #policy-folio {
+        width: min(445px, 56vw);
+        max-height: calc(100dvh - 56px);
+      }
+      .folio-header { padding: 6px 12px; }
+      .folio-title { font-size: 15px; }
+      .folio-body { padding: 8px 12px; gap: 7px; }
+      .folio-brief { font-size: 12px; padding-bottom: 5px; }
+      .control-block { padding: 6px 9px; }
+      .control-name { font-size: 12.5px; }
+      .control-tip { font-size: 11px; margin-bottom: 3px; }
+      .choice-btn { padding: 6px 8px; min-height: 38px; }
+      .folio-footer { padding: 6px 12px; }
+      .folio-footer .btn-gold { min-height: 40px; padding: 7px 14px; font-size: 14px; }
+    }
+
+    @media (max-width: 640px) and (orientation: portrait) {
+      #hud-bar {
+        padding-left: 42px;
+      }
+      #workspace-row {
+        align-items: flex-end;
+        justify-content: center;
+      }
+      #policy-folio, #resolution-card {
+        width: 100%;
+        max-height: 62dvh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay over Live Desk -->
+  <div id="title-overlay">
+    <div class="title-plaque">
+      <div class="title-kicker">Treasury of the United States · 1790–1794</div>
+      <h1 class="title-main">The Federal Ledger</h1>
+      <div class="title-divider">★ &nbsp; ⚖ &nbsp; ★</div>
+      <p class="title-desc">
+        As the first Treasury Secretary, rebuild ruined national credit through war-debt assumption,
+        the Potomac capital compromise, a national bank charter, revenue tariffs, and the Whiskey Rebellion.
+      </p>
+      <button id="btn-start" class="btn-gold interactive" type="button">Open the Ledger</button>
+      <div class="title-hint" id="title-control-hint">Click or tap to begin · Adjust dials &amp; stamp bills into law</div>
+    </div>
+  </div>
+
+  <!-- Main Gameplay UI Overlay -->
+  <div id="ui-overlay">
+    <header id="hud-bar">
+      <div class="hud-metrics">
+        <div class="metric-plate" data-tip="National Credit Rating (0–100): Foreign &amp; domestic trust in U.S. bonds. Reach 65+ by 1795 (85+ for AAA) to win.">
+          <div class="metric-top">
+            <span class="metric-label">Credit Rating</span>
+            <span class="metric-value" id="val-credit">28</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-credit"></div></div>
+          <div class="metric-sub" id="sub-credit">Ruined Credit</div>
+          <span class="metric-delta" id="delta-credit"></span>
+        </div>
+
+        <div class="metric-plate" data-tip="Silver Reserves: Treasury bullion in millions ($M). Do not let reserves hit $0.0M or the nation defaults!">
+          <div class="metric-top">
+            <span class="metric-label">Silver Reserves</span>
+            <span class="metric-value" id="val-silver">$12.0M</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-silver"></div></div>
+          <div class="metric-sub" id="sub-silver">Treasury Vault</div>
+          <span class="metric-delta" id="delta-silver"></span>
+        </div>
+
+        <div class="metric-plate" data-tip="Agrarian &amp; Congressional Support (0–100): Backing from Southern &amp; rural representatives. If this drops to 0, Congress blocks your Treasury.">
+          <div class="metric-top">
+            <span class="metric-label">Agrarian Support</span>
+            <span class="metric-value" id="val-support">55%</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-support"></div></div>
+          <div class="metric-sub" id="sub-support">Congressional Bloc</div>
+          <span class="metric-delta" id="delta-support"></span>
+        </div>
+
+        <div class="metric-plate" data-tip="Frontier Stability (0–100): Peace across western counties. Heavy whiskey excise taxes erode stability and intensify rebellion.">
+          <div class="metric-top">
+            <span class="metric-label">Frontier Stability</span>
+            <span class="metric-value" id="val-stability">72%</span>
+          </div>
+          <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-stability"></div></div>
+          <div class="metric-sub" id="sub-stability">Western Counties</div>
+          <span class="metric-delta" id="delta-stability"></span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <div class="year-badge" id="year-badge">
+          <span class="year-num" id="hud-year">1790</span>
+          <span class="year-ch" id="hud-ch">Ch. I / V</span>
+        </div>
+        <button id="btn-guide" class="icon-btn" type="button" title="Treasury Guide">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">♪</button>
+      </div>
+    </header>
+
+    <div id="hud-tooltip"></div>
+
+    <main id="workspace-row">
+      <!-- Active Chapter Policy Folio -->
+      <section id="policy-folio" class="interactive" aria-label="Treasury Bill Proposal">
+        <div class="folio-header">
+          <div>
+            <div class="folio-ch-tag" id="folio-tag">Chapter I · 1790</div>
+            <h2 class="folio-title" id="folio-title">Federal Assumption of War Debts</h2>
+          </div>
+        </div>
+        <div class="folio-body" id="folio-body"></div>
+        <div class="forecast-strip">
+          <span class="forecast-label">Projected Impact</span>
+          <div class="forecast-chips" id="forecast-chips"></div>
+        </div>
+        <div class="folio-footer">
+          <button id="btn-seal" class="btn-gold" type="button">⚖ Sign &amp; Seal Bill</button>
+        </div>
+      </section>
+
+      <!-- Chapter Resolution Card -->
+      <section id="resolution-card" class="interactive" aria-label="Bill Resolution">
+        <span class="res-badge" id="res-badge">Bill Passed &amp; Sealed</span>
+        <h2 class="res-headline" id="res-headline">War Bonds Honored</h2>
+        <p class="res-text" id="res-text"></p>
+        <div class="res-deltas" id="res-deltas"></div>
+        <p class="res-note" id="res-note"></p>
+        <button id="btn-next" class="btn-gold" type="button">Advance to Next Chapter →</button>
+      </section>
+    </main>
+  </div>
+
+  <!-- Treasury Guide Modal -->
+  <div id="guide-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <h2>Secretary's Treasury Guide</h2>
+      <p style="margin:0 0 8px;font-size:14px;">Balance the four pillars of the 1790–1794 Early Republic across five landmark legislative chapters:</p>
+      <ul class="guide-list">
+        <li><strong>National Credit Rating (0–100):</strong> Honoring Revolutionary War bonds and chartering a National Bank lift credit from <em>Ruined</em> to <em>AAA International Credit</em>. Reach <strong>65+</strong> by 1795 to win (<strong>85+</strong> for AAA distinction).</li>
+        <li><strong>Silver Reserves ($M):</strong> Treasury bullion funds debt interest, subsidies, and militia. Tariffs and bank capital replenish silver. Reaching <strong>$0.0M</strong> causes national default.</li>
+        <li><strong>Agrarian / Congressional Support (0–100):</strong> Southern and rural leaders distrust centralized debt and loose constitutional claims. Compromise on the Potomac capital and bank oversight to keep Congress on your side.</li>
+        <li><strong>Frontier Stability (0–100):</strong> Western grain farmers rely on distilled whiskey as currency. Steep excise taxes trigger the 1794 Whiskey Rebellion, requiring balanced rate relief, grain-transport subsidies, and militia resolve.</li>
+      </ul>
+      <button id="btn-close-guide" class="btn-gold" type="button" style="width:100%;">Return to Desk</button>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Summary Modal -->
+  <div id="end-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="title-kicker" id="end-kicker">1795 · Treasury Final Audit</div>
+      <h2 id="end-title">National Credit Restored</h2>
+      <div class="end-grade-row">
+        <div class="grade-seal" id="end-grade">A</div>
+        <div>
+          <div style="font-weight:700;font-size:16px;color:var(--emerald-deep);" id="end-tier">AAA International Credit</div>
+          <div style="font-size:13.5px;color:var(--parchment-muted);" id="end-subtitle">Amsterdam &amp; London bankers clamor for U.S. securities.</div>
+        </div>
+      </div>
+      <div class="end-stats-grid" id="end-stats"></div>
+      <p id="end-summary" style="font-size:14px;line-height:1.48;margin:10px 0 16px;"></p>
+      <button id="btn-restart" class="btn-gold" type="button" style="width:100%;">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

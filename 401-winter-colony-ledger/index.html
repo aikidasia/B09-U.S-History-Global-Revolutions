@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Winter Colony Ledger</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment-bg: #f4e8cd;
+      --parchment-edge: #dfc79a;
+      --parchment-dark: #c9ab77;
+      --ink-primary: #2a1d13;
+      --ink-muted: #5c4532;
+      --ink-faint: rgba(42, 29, 19, 0.22);
+      --wax-red: #8e271e;
+      --wax-red-hover: #a73227;
+      --forest-green: #385c36;
+      --river-blue: #2f5b78;
+      --gold-ochre: #9f6f18;
+      --frost-blue: #3b5e7c;
+      --danger-red: #9b1f18;
+      --ledger-width: clamp(330px, 38vw, 455px);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #231911;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink-primary);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top ribbon over the diorama side */
+    #top-ribbon {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      right: calc(var(--ledger-width) + 18px + var(--safe-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .ribbon-pill {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(247, 237, 214, 0.95), rgba(226, 206, 169, 0.95));
+      border: 2px solid #6b4b2b;
+      border-radius: 6px;
+      padding: 5px 12px;
+      box-shadow: 0 3px 10px rgba(18, 11, 5, 0.45), inset 0 1px 0 rgba(255, 252, 240, 0.7);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      line-height: 1.2;
+      color: var(--ink-primary);
+    }
+
+    .season-badge {
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #fdf6e6;
+      background: var(--forest-green);
+    }
+    .season-badge.spring { background: #46703c; }
+    .season-badge.summer { background: #a86c1c; }
+    .season-badge.autumn { background: #9b451f; }
+    .season-badge.winter { background: #365978; }
+
+    .ribbon-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 38px;
+      min-height: 36px;
+      padding: 4px 10px;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink-primary);
+      background: linear-gradient(180deg, #f6ead0, #dec495);
+      border: 2px solid #6b4b2b;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .icon-btn:hover { filter: brightness(1.05); }
+    .icon-btn:active { transform: translateY(1px); }
+
+    /* Docked Parchment Ledger */
+    #ledger-panel {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      right: calc(10px + var(--safe-right));
+      bottom: calc(10px + var(--safe-bottom));
+      width: var(--ledger-width);
+      pointer-events: auto;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 252, 240, 0.65), transparent 55%),
+        radial-gradient(circle at 88% 85%, rgba(169, 128, 74, 0.25), transparent 50%),
+        linear-gradient(175deg, #f6ebd1 0%, #ebd8b1 58%, #dfc38e 100%);
+      border: 3px solid #593b20;
+      border-radius: 8px;
+      box-shadow:
+        -6px 6px 24px rgba(10, 6, 2, 0.58),
+        inset 0 0 28px rgba(114, 77, 36, 0.26),
+        inset 0 0 0 2px rgba(255, 248, 228, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 20;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #ledger-panel.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(24px);
+    }
+
+    /* Ink blot layer on parchment edges */
+    #ink-blot-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .ink-blot-svg {
+      position: absolute;
+      opacity: 0;
+      transform: scale(0.25);
+      transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.05), opacity 0.45s ease;
+      filter: drop-shadow(0 0 2px rgba(15, 10, 8, 0.45));
+    }
+    .ink-blot-svg.active {
+      opacity: 0.56;
+      transform: scale(1);
+    }
+
+    .ledger-header {
+      position: relative;
+      z-index: 6;
+      padding: 10px 14px 8px;
+      border-bottom: 2px double rgba(89, 59, 32, 0.55);
+      background: rgba(139, 98, 52, 0.08);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ledger-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink-primary);
+    }
+
+    .ledger-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .ledger-scroll {
+      position: relative;
+      z-index: 6;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      scrollbar-width: thin;
+      scrollbar-color: #8b6742 transparent;
+    }
+
+    .section-heading {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--ink-faint);
+      padding-bottom: 2px;
+      margin: 0 0 4px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Supply Meters Grid */
+    .meters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+    }
+
+    .meter-card {
+      background: rgba(255, 250, 238, 0.48);
+      border: 1px solid rgba(92, 69, 50, 0.3);
+      border-radius: 5px;
+      padding: 5px 8px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .meter-card.critical {
+      border-color: var(--danger-red);
+      background: rgba(155, 31, 24, 0.12);
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      gap: 4px;
+    }
+
+    .meter-label {
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .meter-nums {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meter-val {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .meter-delta {
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .meter-delta.pos { color: #2b6127; }
+    .meter-delta.neg { color: #9c2019; }
+    .meter-delta.flat { color: var(--ink-muted); }
+
+    .meter-track {
+      height: 7px;
+      background: rgba(48, 34, 20, 0.16);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(48, 34, 20, 0.22);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.32s ease;
+    }
+    .fill-food { background: linear-gradient(90deg, #b57b1b, #d8a22f); }
+    .fill-water { background: linear-gradient(90deg, #2d6285, #4b8db8); }
+    .fill-shelter { background: linear-gradient(90deg, #6e4726, #966438); }
+    .fill-health { background: linear-gradient(90deg, #437338, #639c52); }
+    .fill-diplomacy { background: linear-gradient(90deg, #7d466d, #a66292); }
+    .fill-profit { background: linear-gradient(90deg, #9c6e11, #d4a62a); }
+
+    /* Labor Allocation Rows */
+    .labor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .labor-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: rgba(255, 250, 238, 0.52);
+      border: 1px solid rgba(92, 69, 50, 0.34);
+      border-radius: 6px;
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .labor-row.highlighted {
+      border-color: var(--wax-red);
+      background: rgba(255, 245, 224, 0.88);
+    }
+    .labor-row.frozen {
+      opacity: 0.68;
+      background: rgba(215, 226, 235, 0.55);
+      border-color: rgba(54, 89, 120, 0.45);
+    }
+
+    .labor-info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .labor-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.2;
+    }
+
+    .labor-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.25;
+      margin-top: 1px;
+    }
+
+    .labor-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 5px;
+      border: 1.5px solid #6b4b2b;
+      background: linear-gradient(180deg, #f8edd6, #dec392);
+      color: var(--ink-primary);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, transform 0.08s;
+    }
+    .step-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #fff6e4, #e7cfa1);
+    }
+    .step-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .step-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .worker-count {
+      min-width: 24px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Winter Decrees Box */
+    .winter-box {
+      background: rgba(54, 89, 120, 0.12);
+      border: 1.5px solid rgba(54, 89, 120, 0.55);
+      border-radius: 6px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .winter-box.hidden { display: none; }
+
+    .winter-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .winter-toggle-btn {
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: 5px;
+      border: 1.5px solid #365978;
+      background: rgba(246, 238, 221, 0.9);
+      color: #213a52;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .winter-toggle-btn.active {
+      background: #365978;
+      color: #f9f3e4;
+    }
+    .winter-toggle-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Chronicle / Alert Box */
+    .chronicle-box {
+      background: rgba(42, 29, 19, 0.06);
+      border-left: 3px solid #6b4b2b;
+      border-radius: 0 5px 5px 0;
+      padding: 6px 9px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--ink-primary);
+    }
+    .chronicle-box.warn {
+      background: rgba(155, 31, 24, 0.11);
+      border-left-color: var(--danger-red);
+      color: #5b140f;
+    }
+    .chronicle-box.good {
+      background: rgba(56, 92, 54, 0.11);
+      border-left-color: var(--forest-green);
+    }
+
+    /* Ledger Footer & Primary Wax Seal Button */
+    .ledger-footer {
+      position: relative;
+      z-index: 6;
+      padding: 9px 14px 11px;
+      border-top: 2px double rgba(89, 59, 32, 0.55);
+      background: rgba(139, 98, 52, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .footer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .seal-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 16px;
+      border-radius: 6px;
+      border: 2px solid #59140e;
+      background: linear-gradient(180deg, #a63226 0%, #862118 100%);
+      color: #fdf6e6;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(45, 10, 6, 0.4), inset 0 1px 0 rgba(255, 224, 200, 0.32);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .seal-btn:hover { filter: brightness(1.07); }
+    .seal-btn:active { transform: translateY(1px); }
+
+    /* Title Overlay & End Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at 50% 45%, rgba(28, 18, 10, 0.52), rgba(14, 9, 5, 0.78));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+    .modal-backdrop.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .parchment-card {
+      width: min(540px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 252, 240, 0.75), transparent 55%),
+        linear-gradient(175deg, #f7ecd2 0%, #ead6ad 65%, #ddc08a 100%);
+      border: 4px solid #593b20;
+      border-radius: 10px;
+      padding: 22px 26px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), inset 0 0 32px rgba(114, 77, 36, 0.25);
+      text-align: center;
+      color: var(--ink-primary);
+    }
+
+    .card-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--wax-red);
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      margin: 0 0 8px 0;
+      font-size: clamp(28px, 4.5vw, 38px);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink-primary);
+    }
+
+    .card-lead {
+      margin: 0 auto 14px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #3f2d1e;
+      max-width: 46ch;
+    }
+
+    .tips-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .tip-tile {
+      background: rgba(255, 250, 238, 0.56);
+      border: 1px solid rgba(92, 69, 50, 0.34);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .tip-tile strong {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 2px;
+      color: var(--ink-primary);
+    }
+
+    .record-line {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+    .stat-box {
+      background: rgba(255, 250, 238, 0.6);
+      border: 1px solid rgba(92, 69, 50, 0.35);
+      border-radius: 6px;
+      padding: 8px 6px;
+    }
+    .stat-box .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
+    .stat-box .v { font-size: 20px; font-weight: 700; color: var(--ink-primary); }
+
+    /* Help Modal */
+    .help-list {
+      text-align: left;
+      margin: 10px 0 16px;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #3a291b;
+    }
+    .help-list li { margin-bottom: 6px; }
+
+    /* Mobile / Compact Landscape (844x390 etc.) */
+    @media (max-height: 460px) {
+      :root {
+        --ledger-width: clamp(320px, 46vw, 410px);
+      }
+      #top-ribbon {
+        top: calc(6px + var(--safe-top));
+        left: calc(10px + var(--safe-left));
+        right: calc(var(--ledger-width) + 14px + var(--safe-right));
+      }
+      .ribbon-pill {
+        padding: 3px 8px;
+        font-size: 12.5px;
+        gap: 6px;
+      }
+      #ledger-panel {
+        top: calc(6px + var(--safe-top));
+        right: calc(6px + var(--safe-right));
+        bottom: calc(6px + var(--safe-bottom));
+      }
+      .ledger-header { padding: 6px 10px 5px; }
+      .ledger-title { font-size: 16px; }
+      .ledger-scroll { padding: 6px 10px; gap: 6px; }
+      .meter-card { padding: 4px 6px; }
+      .meter-top { font-size: 12px; }
+      .labor-row { padding: 4px 6px; }
+      .labor-name { font-size: 13px; }
+      .labor-desc { font-size: 11px; }
+      .ledger-footer { padding: 6px 10px 7px; }
+      .seal-btn { min-height: 44px; font-size: 14.5px; padding: 6px 12px; }
+      .modal-backdrop { padding: 8px; }
+      .parchment-card { padding: 12px 18px; width: min(560px, 94vw); }
+      .card-title { font-size: 24px; margin-bottom: 4px; }
+      .card-lead { font-size: 13px; margin-bottom: 8px; line-height: 1.35; }
+      .tips-grid { display: none; }
+      .record-line { margin-bottom: 8px; font-size: 12px; }
+    }
+
+    /* Portrait fallback if rotated */
+    @media (max-width: 720px) and (orientation: portrait) {
+      :root {
+        --ledger-width: calc(100vw - 16px);
+      }
+      #top-ribbon {
+        right: calc(12px + var(--safe-right));
+      }
+      #ledger-panel {
+        top: auto;
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + var(--safe-bottom));
+        width: auto;
+        height: 58dvh;
+      }
+    }
+
+    /* Coarse pointer (phone/tablet) comfortable 44px touch targets */
+    @media (pointer: coarse) {
+      .step-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 20px;
+      }
+      .icon-btn {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      .seal-btn {
+        min-height: 48px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top Diorama Ribbon -->
+    <div id="top-ribbon" style="display: none;">
+      <div class="ribbon-pill">
+        <span id="season-badge" class="season-badge spring">Spring</span>
+        <strong id="date-label">April 1609</strong>
+        <span id="turn-label" style="color: var(--ink-muted);">Month 1 / 12</span>
+        <span style="color: var(--ink-faint);">|</span>
+        <strong id="settlers-label">12 Settlers</strong>
+      </div>
+      <div class="ribbon-actions">
+        <button id="btn-help" class="icon-btn" type="button" aria-label="Ledger Guide">Guide</button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound">Sound: On</button>
+      </div>
+    </div>
+
+    <!-- Docked Quartermaster's Parchment Ledger -->
+    <aside id="ledger-panel" class="hidden" aria-label="Quartermaster Ledger">
+      <div id="ink-blot-layer" aria-hidden="true"></div>
+
+      <header class="ledger-header">
+        <h2 class="ledger-title">Quartermaster's Ledger</h2>
+        <span id="unassigned-label" class="ledger-sub">Idle: 0</span>
+      </header>
+
+      <div class="ledger-scroll">
+        <!-- Supply Meters -->
+        <section>
+          <div class="section-heading">
+            <span>Colony Stores &amp; Standing</span>
+            <span id="diplomacy-tier">Wary Neighbors</span>
+          </div>
+          <div class="meters-grid" id="meters-grid"></div>
+        </section>
+
+        <!-- Settler Labor Allocation -->
+        <section>
+          <div class="section-heading">
+            <span>Settler Labor Allocation</span>
+            <span id="labor-summary">12 / 12 Assigned</span>
+          </div>
+          <div class="labor-list" id="labor-list"></div>
+        </section>
+
+        <!-- Winter Emergency Decrees -->
+        <section id="winter-box" class="winter-box hidden">
+          <div class="section-heading" style="color: #213a52; border-color: rgba(54,89,120,0.35);">
+            <span>Winter Emergency Decrees</span>
+            <span>Soil Frozen</span>
+          </div>
+          <div class="winter-toggle-row">
+            <div class="labor-info">
+              <div class="labor-name">Emergency Rationing</div>
+              <div class="labor-desc">Cuts food use by 45%, costs -8 Health/Morale</div>
+            </div>
+            <button id="btn-rationing" class="winter-toggle-btn" type="button">Off</button>
+          </div>
+          <div class="winter-toggle-row">
+            <div class="labor-info">
+              <div class="labor-name">Deep-Woods Scouting (2 Settlers)</div>
+              <div class="labor-desc">Forage firewood &amp; game; frostbite risk if Shelter &lt; 45</div>
+            </div>
+            <button id="btn-scouting" class="winter-toggle-btn" type="button">Standby</button>
+          </div>
+        </section>
+
+        <!-- Quartermaster's Chronicle -->
+        <section>
+          <div class="section-heading">
+            <span>Quartermaster's Chronicle</span>
+            <span id="ink-stain-label">Parchment Clean</span>
+          </div>
+          <div id="chronicle-box" class="chronicle-box">
+            April 1609: Timber palisade raised by the river clearing. Plant corn early and build respectful trade before winter frost arrives.
+          </div>
+        </section>
+      </div>
+
+      <footer class="ledger-footer">
+        <div class="footer-meta">
+          <span id="charter-goal-label">Charter Target: 60 Profit</span>
+          <span id="forecast-hint">Click buildings or +/- to assign</span>
+        </div>
+        <button id="btn-end-turn" class="seal-btn" type="button">Sign Ledger &amp; Advance Month</button>
+      </footer>
+    </aside>
+
+    <!-- Title / Start Overlay -->
+    <div id="title-modal" class="modal-backdrop">
+      <div class="parchment-card">
+        <div class="card-eyebrow">Anno Domini 1609 • Atlantic Settlement</div>
+        <h1 class="card-title">Winter Colony Ledger</h1>
+        <p class="card-lead">
+          As settlement quartermaster, keep your twelve colonists alive from April through the bitter Atlantic winter. Balance staple corn, fresh water, timber palisades, Indigenous trade alliances, and charter profit demands.
+        </p>
+        <div class="tips-grid">
+          <div class="tip-tile">
+            <strong>Plant Corn Before Winter</strong>
+            Over-assigning gold prospecting in Spring &amp; Summer risks a 1609 Starving Time when fields freeze.
+          </div>
+          <div class="tip-tile">
+            <strong>Respectful Trade Alliances</strong>
+            Diplomacy unlocks maize &amp; fur trades and vital winter survival knowledge against deep frosts.
+          </div>
+          <div class="tip-tile">
+            <strong>Winter Decrees &amp; Scouts</strong>
+            Enact Emergency Rationing or send woodland scouts for firewood when temperatures plunge.
+          </div>
+          <div class="tip-tile">
+            <strong>Watch the Ink Blots</strong>
+            Starvation, freezing, pest swarms, and charter penalties stain your ledger with dark ink.
+          </div>
+        </div>
+        <div id="best-record-line" class="record-line"></div>
+        <button id="btn-start" class="seal-btn" type="button">Open Ledger &amp; Begin</button>
+      </div>
+    </div>
+
+    <!-- Help / Guide Overlay -->
+    <div id="help-modal" class="modal-backdrop hidden">
+      <div class="parchment-card">
+        <div class="card-eyebrow">Quartermaster's Handbook</div>
+        <h2 class="card-title" style="font-size: 26px;">Surviving the Atlantic Year</h2>
+        <ul class="help-list">
+          <li><strong>12 Months (Spring → Winter):</strong> Allocate settlers each month, then sign the ledger to resolve harvest, upkeep, and seasonal events.</li>
+          <li><strong>Corn Farming:</strong> Thrives in Spring, Summer, and Autumn, but halts completely when Winter freezes the soil.</li>
+          <li><strong>Water &amp; Palisade:</strong> Supplies clean drinking water and repairs timber shelter against Sudden Freezing Temperatures.</li>
+          <li><strong>Trade Diplomacy:</strong> Standing 55+ unlocks Maize &amp; Fur barter; 80+ unlocks Winter Alliance aid that cushions deep freezes and pest swarms.</li>
+          <li><strong>Gold &amp; Timber Charter:</strong> Aim for 60+ Charter Profit by March without starving your settlement.</li>
+        </ul>
+        <button id="btn-close-help" class="seal-btn" type="button">Return to Ledger</button>
+      </div>
+    </div>
+
+    <!-- Victory / Defeat Summary Overlay -->
+    <div id="end-modal" class="modal-backdrop hidden">
+      <div class="parchment-card">
+        <div id="end-eyebrow" class="card-eyebrow">Settlement Chronicle Concluded</div>
+        <h2 id="end-title" class="card-title">Winter Endured!</h2>
+        <p id="end-lead" class="card-lead"></p>
+        <div class="summary-stats" id="end-stats"></div>
+        <div id="end-record-line" class="record-line"></div>
+        <button id="btn-restart" class="seal-btn" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

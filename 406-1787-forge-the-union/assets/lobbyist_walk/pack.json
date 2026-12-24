@@ -1,0 +1,51 @@
+{
+  "lobbyist_walk": {
+    "files": [
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f000",
+        "url": "assets/lobbyist_walk/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f001",
+        "url": "assets/lobbyist_walk/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f002",
+        "url": "assets/lobbyist_walk/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f003",
+        "url": "assets/lobbyist_walk/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f004",
+        "url": "assets/lobbyist_walk/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f005",
+        "url": "assets/lobbyist_walk/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f006",
+        "url": "assets/lobbyist_walk/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "lobbyist_walk__f007",
+        "url": "assets/lobbyist_walk/frame_007.png"
+      },
+      {
+        "type": "animation",
+        "key": "lobbyist_walk__anims",
+        "url": "assets/lobbyist_walk/animation.json"
+      }
+    ]
+  }
+}

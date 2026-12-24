@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Sails to Spindles — 1807–1815 Maritime Blockade &amp; Industry Sim</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f4ebd8;
+      --parchment-dark: #e6d6b8;
+      --parchment-panel: rgba(246, 238, 220, 0.96);
+      --ink: #1b2838;
+      --ink-muted: #4b5a6b;
+      --navy: #16324f;
+      --navy-light: #244b73;
+      --brick: #a8422d;
+      --brick-dark: #7f2f1f;
+      --brass: #b8872f;
+      --brass-light: #d9ae52;
+      --blueprint: #1f4e79;
+      --danger: #9e2a2b;
+      --success: #2a6f4e;
+      --border: #9e8a68;
+      --shadow: 0 6px 20px rgba(18, 28, 42, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b2d3e;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* UI Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      z-index: 10;
+    }
+
+    .interactive { pointer-events: auto; }
+    .hidden { display: none !important; }
+
+    /* Top Ledger Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px 8px 56px; /* left padding clears host Play button on mobile/embed */
+      background: linear-gradient(180deg, rgba(22, 50, 79, 0.96), rgba(17, 39, 62, 0.94));
+      border-bottom: 2px solid var(--brass);
+      color: #f6eedc;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+      min-height: 54px;
+    }
+
+    .date-phase-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .era-date {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #f8e4b0;
+      background: rgba(255,255,255,0.08);
+      padding: 4px 9px;
+      border-radius: 4px;
+      border: 1px solid rgba(217, 174, 82, 0.45);
+      white-space: nowrap;
+    }
+
+    .phase-badge {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 4px 9px;
+      border-radius: 4px;
+      background: var(--brick);
+      color: #fff6e8;
+      border: 1px solid rgba(255,255,255,0.25);
+      white-space: nowrap;
+    }
+    .phase-badge.phase-pre { background: #2c6e58; }
+    .phase-badge.phase-embargo { background: #b5651d; }
+    .phase-badge.phase-noninter { background: #8f4f24; }
+    .phase-badge.phase-war { background: #9e2a2b; }
+
+    .metrics-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .metrics-strip::-webkit-scrollbar { display: none; }
+
+    .metric-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #b7c8d9;
+    }
+    .metric-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .metric-val.pos { color: #7ee0a8; }
+    .metric-val.neg { color: #ff8e88; }
+    .metric-val.gold { color: #f5d07a; }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid rgba(217, 174, 82, 0.55);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f6eedc;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .ctrl-btn:hover { background: rgba(217, 174, 82, 0.25); }
+    .ctrl-btn:active { transform: scale(0.95); }
+    .ctrl-btn.active {
+      background: var(--brass);
+      color: #162436;
+      border-color: #f6e0a5;
+    }
+
+    /* Main Workspace Area below Top Bar */
+    #main-body {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    /* Left Map Status Badges (Drought / Sabotage / Map Hint) */
+    #map-alerts {
+      position: absolute;
+      left: 14px;
+      top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+      z-index: 12;
+    }
+
+    .hazard-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      background: rgba(158, 42, 43, 0.94);
+    }
+    .hazard-pill.drought { background: rgba(156, 102, 24, 0.95); }
+
+    /* Event Dispatch Card (Bottom-left of map) */
+    #event-banner {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      width: min(390px, calc(100vw - 380px));
+      background: var(--parchment-panel);
+      border: 2px solid var(--navy);
+      border-left: 6px solid var(--brick);
+      border-radius: 6px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow);
+      z-index: 15;
+    }
+    .event-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .event-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--brick);
+    }
+    .event-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .event-body {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .event-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Right Port Ledger Drawer */
+    #ledger-panel {
+      width: 344px;
+      height: 100%;
+      background: var(--parchment-panel);
+      border-left: 3px solid var(--navy);
+      box-shadow: -6px 0 22px rgba(14, 24, 38, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 14;
+    }
+
+    .ledger-tabs {
+      display: flex;
+      border-bottom: 2px solid var(--border);
+      background: var(--parchment-dark);
+      flex-shrink: 0;
+    }
+    .ledger-tab {
+      flex: 1;
+      padding: 9px 6px;
+      border: none;
+      background: transparent;
+      font-family: 'Spectral', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s;
+    }
+    .ledger-tab.active {
+      color: var(--navy);
+      background: var(--parchment);
+      border-bottom-color: var(--brick);
+    }
+
+    .ledger-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ledger-section {
+      background: rgba(255, 252, 244, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 9px 10px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--navy);
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 4px;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Policy Toggle */
+    .policy-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .policy-btn {
+      padding: 7px 6px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border);
+      background: #fbf6ea;
+      color: var(--ink);
+      font-family: 'Spectral', serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+      transition: all 0.15s;
+    }
+    .policy-btn span {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .policy-btn.active-safe {
+      background: var(--navy);
+      color: #fff8ea;
+      border-color: var(--navy);
+    }
+    .policy-btn.active-safe span { color: #c7d7e8; }
+    .policy-btn.active-risk {
+      background: var(--brick);
+      color: #fff8ea;
+      border-color: var(--brick-dark);
+    }
+    .policy-btn.active-risk span { color: #f6cfc7; }
+
+    /* Action Buttons */
+    .action-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 4px;
+      border: 1.5px solid var(--navy);
+      background: var(--navy);
+      color: #fbf5e6;
+      font-family: 'Spectral', serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .action-btn:hover:not(:disabled) { background: var(--navy-light); }
+    .action-btn:active:not(:disabled) { transform: scale(0.98); }
+    .action-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      background: #6c757d;
+      border-color: #5c636a;
+    }
+    .action-btn.brick { background: var(--brick); border-color: var(--brick-dark); }
+    .action-btn.brick:hover:not(:disabled) { background: #be4d35; }
+    .action-btn.brass { background: #8f651d; border-color: #6b4b14; }
+    .action-btn.brass:hover:not(:disabled) { background: #a87825; }
+    .action-btn.small { padding: 6px 9px; font-size: 12px; width: auto; }
+
+    .cost-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: rgba(0,0,0,0.22);
+      padding: 2px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    /* Mill List Cards */
+    .mill-card {
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      padding: 8px 9px;
+      background: #fdf9f0;
+      margin-bottom: 7px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .mill-card:last-child { margin-bottom: 0; }
+    .mill-card.selected {
+      border-color: var(--brick);
+      background: #fff4e4;
+      box-shadow: 0 0 0 1px var(--brick);
+    }
+    .mill-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+    .mill-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .mill-status {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: #e1eef9;
+      color: var(--blueprint);
+      font-weight: 700;
+    }
+    .mill-status.active { background: #d6efe1; color: var(--success); }
+    .mill-status.drought { background: #f8e1be; color: #8c5511; }
+    .mill-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+    .mill-btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* Comparison Tab */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .compare-box {
+      background: #fdf8ec;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 8px;
+    }
+    .compare-box h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--brick);
+      margin-bottom: 5px;
+    }
+    .compare-box.war h4 { color: var(--navy); }
+    .compare-stat {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 3px;
+    }
+    .compare-stat strong { font-family: 'SpaceMono', monospace; font-size: 11px; }
+
+    .chart-wrap {
+      width: 100%;
+      height: 128px;
+      background: #fbf6e8;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px;
+      position: relative;
+    }
+    .chart-legend {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 11px;
+      margin-top: 5px;
+      color: var(--ink-muted);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    /* Progress bar */
+    .meter-bar {
+      width: 100%;
+      height: 8px;
+      background: #dfd3ba;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 4px 0 7px;
+    }
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--navy), var(--brass));
+      transition: width 0.25s ease;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay, #summary-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 30, 46, 0.56);
+      backdrop-filter: blur(2px);
+      z-index: 30;
+      padding: 16px;
+    }
+
+    .parchment-modal {
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f8f1e0, #ecdec0);
+      border: 3px solid var(--navy);
+      outline: 2px solid var(--brass);
+      outline-offset: -8px;
+      border-radius: 8px;
+      padding: 26px 28px;
+      box-shadow: 0 18px 46px rgba(8, 16, 28, 0.58);
+      text-align: center;
+    }
+
+    .modal-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--brick);
+      margin-bottom: 4px;
+    }
+    .modal-title {
+      font-size: clamp(30px, 5vw, 44px);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.05;
+      margin-bottom: 8px;
+    }
+    .modal-subtitle {
+      font-size: 15px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .pillar-box {
+      background: rgba(255, 252, 244, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 8px 9px;
+    }
+    .pillar-box strong {
+      display: block;
+      font-size: 12px;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+    .pillar-box p {
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: var(--ink-muted);
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 11px 28px;
+      background: linear-gradient(180deg, var(--brick), var(--brick-dark));
+      color: #fff9ec;
+      border: 2px solid var(--brass-light);
+      border-radius: 6px;
+      font-family: 'Spectral', serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(127, 47, 31, 0.4);
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .cta-btn:hover { filter: brightness(1.08); }
+    .cta-btn:active { transform: scale(0.97); }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+      text-align: left;
+    }
+    .sum-card {
+      background: rgba(255, 252, 244, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 8px 10px;
+    }
+    .sum-card span {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .sum-card strong {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      color: var(--navy);
+    }
+
+    .takeaway-box {
+      background: rgba(22, 50, 79, 0.08);
+      border-left: 4px solid var(--navy);
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink);
+      margin-bottom: 16px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* Compact Mill Site Selector Pills */
+    .mill-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .mill-pill-btn {
+      padding: 6px 7px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border);
+      background: #faf3e4;
+      color: var(--navy);
+      font-family: 'Spectral', serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.12s;
+    }
+    .mill-pill-btn.selected {
+      border-color: var(--brick);
+      background: #fff3df;
+      box-shadow: 0 0 0 1px var(--brick);
+    }
+    .mill-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blueprint);
+      flex-shrink: 0;
+    }
+    .mill-pill-dot.built { background: var(--success); }
+    .mill-pill-dot.drought { background: #c27d1c; }
+
+    /* Mobile Landscape (844x390) & Compact Viewport Reflow */
+    @media (max-width: 920px), (max-height: 500px) {
+      #top-bar {
+        padding: 4px 8px 4px 48px;
+        min-height: 40px;
+        gap: 6px;
+      }
+      .era-date { font-size: 11px; padding: 2px 6px; }
+      .phase-badge { font-size: 10px; padding: 2px 6px; }
+      .metrics-strip { gap: 9px; }
+      .metric-label { font-size: 8.5px; }
+      .metric-val { font-size: 11.5px; }
+      .ctrl-btn { min-width: 28px; height: 28px; font-size: 10.5px; padding: 0 5px; }
+
+      #ledger-panel { width: 278px; }
+      .ledger-tab { padding: 6px 4px; font-size: 12px; }
+      .ledger-scroll { padding: 6px 8px 8px; gap: 6px; }
+      .ledger-section { padding: 6px 8px; }
+      .section-title { font-size: 10.5px; margin-bottom: 5px; padding-bottom: 3px; }
+      .policy-btn { padding: 4px 5px; font-size: 11px; }
+      .policy-btn span { font-size: 9px; }
+      .meter-bar { height: 6px; margin: 3px 0 5px; }
+      .mill-pills { gap: 4px; margin-bottom: 5px; }
+      .mill-pill-btn { padding: 4px 6px; font-size: 11px; }
+      .mill-card { padding: 6px 7px; }
+      .mill-name { font-size: 12.5px; }
+      .mill-meta { font-size: 10.5px; margin-bottom: 4px; }
+      .action-btn { padding: 5px 8px; font-size: 11.5px; min-height: 30px; }
+
+      #event-banner {
+        width: min(265px, calc(100vw - 296px));
+        padding: 7px 9px;
+        bottom: 8px;
+        left: 8px;
+      }
+      .event-title { font-size: 13px; }
+      .event-body { font-size: 11px; margin-bottom: 5px; line-height: 1.25; }
+
+      .parchment-modal { padding: 12px 18px; width: min(620px, 94vw); }
+      .modal-eyebrow { font-size: 10px; margin-bottom: 2px; }
+      .modal-title { font-size: 26px; margin-bottom: 4px; }
+      .modal-subtitle { font-size: 12px; margin-bottom: 8px; line-height: 1.3; }
+      .title-pillars { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+      .pillar-box { padding: 6px 7px; }
+      .pillar-box strong { font-size: 11px; }
+      .pillar-box p { font-size: 10px; line-height: 1.25; }
+      .cta-btn { min-height: 38px; padding: 7px 20px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top Ledger HUD -->
+    <header id="top-bar" class="interactive hidden">
+      <div class="date-phase-group">
+        <div id="hud-date" class="era-date">JAN 1807</div>
+        <div id="hud-phase" class="phase-badge phase-pre">PRE-EMBARGO</div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-pill">
+          <span class="metric-label">Trapped Capital</span>
+          <span id="hud-capital" class="metric-val gold">$1,600</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Monthly Net</span>
+          <span id="hud-net" class="metric-val pos">+$180</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Domestic Output</span>
+          <span id="hud-industry" class="metric-val">0 bolts/mo</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Coastal Defense</span>
+          <span id="hud-defense" class="metric-val">20%</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-label">Shipping Losses</span>
+          <span id="hud-losses" class="metric-val neg">$0</span>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <button id="btn-pause" class="ctrl-btn" title="Pause / Resume">II</button>
+        <button id="btn-speed-1" class="ctrl-btn active" title="Normal Speed">1x</button>
+        <button id="btn-speed-2" class="ctrl-btn" title="Fast Speed">2x</button>
+        <button id="btn-speed-3" class="ctrl-btn" title="Rapid Speed">3x</button>
+        <button id="btn-mute" class="ctrl-btn" title="Toggle Audio">SFX</button>
+      </div>
+    </header>
+
+    <div id="main-body">
+      <!-- Active Hazard Alerts on Map -->
+      <div id="map-alerts"></div>
+
+      <!-- Historical & Hazard Event Dispatch -->
+      <div id="event-banner" class="interactive hidden">
+        <div class="event-header">
+          <span id="event-tag" class="event-tag">HISTORICAL DISPATCH</span>
+        </div>
+        <div id="event-title" class="event-title"></div>
+        <div id="event-body" class="event-body"></div>
+        <div id="event-actions" class="event-actions"></div>
+      </div>
+
+      <!-- Right Port Ledger & Capital Allocation Panel -->
+      <aside id="ledger-panel" class="interactive hidden">
+        <div class="ledger-tabs">
+          <button id="tab-capital" class="ledger-tab active">Capital &amp; Mills</button>
+          <button id="tab-compare" class="ledger-tab">Embargo vs. War</button>
+        </div>
+
+        <!-- Tab 1: Capital & Mills -->
+        <div id="panel-capital" class="ledger-scroll">
+          <div class="ledger-section">
+            <div class="section-title">
+              <span>Merchant Fleet Policy</span>
+              <span id="blockade-intensity-label">Light Patrol</span>
+            </div>
+            <div class="policy-grid">
+              <button id="btn-policy-hold" class="policy-btn active-safe">
+                Hold in Port
+                <span>Safe • $0 ship loss</span>
+              </button>
+              <button id="btn-policy-run" class="policy-btn">
+                Run Blockade
+                <span>Risky Atlantic trade</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ledger-section">
+            <div class="section-title">
+              <span>Coastal Defense &amp; Patrols</span>
+              <span id="defense-status-text">20% Ready</span>
+            </div>
+            <div class="meter-bar">
+              <div id="defense-meter-fill" class="meter-fill" style="width: 20%"></div>
+            </div>
+            <button id="btn-fortify" class="action-btn">
+              <span>Fortify Harbors (+20%)</span>
+              <span class="cost-tag">$350</span>
+            </button>
+          </div>
+
+          <div class="ledger-section">
+            <div class="section-title">
+              <span>New England River Mills</span>
+              <span id="mills-built-count">0 / 4 Built</span>
+            </div>
+            <div id="mills-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Embargo vs. Wartime Blockade Ledger -->
+        <div id="panel-compare" class="ledger-scroll hidden">
+          <div class="ledger-section">
+            <div class="section-title">
+              <span>Economic Shift (1807–1815)</span>
+              <span>Shipping vs. Mills</span>
+            </div>
+            <div class="chart-wrap">
+              <svg id="economy-chart" viewBox="0 0 290 112" width="100%" height="100%" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-dot" style="background:#16324f;"></i>Atlantic Shipping</span>
+              <span><i class="legend-dot" style="background:#a8422d;"></i>Domestic Mills</span>
+            </div>
+          </div>
+
+          <div class="ledger-section">
+            <div class="section-title">
+              <span>Embargo Act vs. War Blockade</span>
+            </div>
+            <div class="compare-grid">
+              <div class="compare-box">
+                <h4>1807 Embargo Act</h4>
+                <div class="compare-stat"><span>Ship Losses</span><strong id="cmp-emb-loss">$0</strong></div>
+                <div class="compare-stat"><span>Ship Income</span><strong id="cmp-emb-ship">$0</strong></div>
+                <div class="compare-stat"><span>Mill Output</span><strong id="cmp-emb-mill">0 b/m</strong></div>
+              </div>
+              <div class="compare-box war">
+                <h4>War of 1812</h4>
+                <div class="compare-stat"><span>Ship Losses</span><strong id="cmp-war-loss">$0</strong></div>
+                <div class="compare-stat"><span>Ship Income</span><strong id="cmp-war-ship">$0</strong></div>
+                <div class="compare-stat"><span>Mill Output</span><strong id="cmp-war-mill">0 b/m</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ledger-section">
+            <div class="section-title">
+              <span>Historical Note</span>
+            </div>
+            <p id="historical-note" style="font-size:12.5px; line-height:1.4; color:var(--ink);">
+              Before December 1807, New England ports thrived on neutral Atlantic shipping. When the Embargo Act and War of 1812 cut off European trade, trapped shipping capital funded America's first water-powered textile mills.
+            </p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="interactive">
+    <div class="parchment-modal">
+      <div class="modal-eyebrow">1807 – 1815 • New England Port Ledger</div>
+      <h1 class="modal-title">Sails to Spindles</h1>
+      <p class="modal-subtitle">
+        Caught between British and French naval blockades, pivot your trapped Atlantic shipping capital into water-powered New England textile mills and coastal defense.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-box">
+          <strong>1. Survive the Shock</strong>
+          <p>Compare the 1807 Embargo Act against tightened War of 1812 naval blockades.</p>
+        </div>
+        <div class="pillar-box">
+          <strong>2. Build River Mills</strong>
+          <p>Upgrade water wheels (2× output) and train apprentice guilds (0% errors).</p>
+        </div>
+        <div class="pillar-box">
+          <strong>3. Counter Hazards</strong>
+          <p>Fortify harbors against smuggler sabotage and weather seasonal river droughts.</p>
+        </div>
+      </div>
+      <button id="btn-start-game" class="cta-btn">Open the Port Ledger</button>
+    </div>
+  </div>
+
+  <!-- End-of-Era Summary Modal -->
+  <div id="summary-overlay" class="interactive hidden">
+    <div class="parchment-modal">
+      <div id="summary-eyebrow" class="modal-eyebrow">Treaty of Ghent • 1815</div>
+      <h2 id="summary-title" class="modal-title">Industrial Triumph</h2>
+      <p id="summary-subtitle" class="modal-subtitle"></p>
+      <div class="summary-stats">
+        <div class="sum-card"><span>Final Capital</span><strong id="sum-capital">$0</strong></div>
+        <div class="sum-card"><span>Domestic Output</span><strong id="sum-industry">0 bolts/mo</strong></div>
+        <div class="sum-card"><span>Embargo Shock Loss</span><strong id="sum-embargo-loss">$0</strong></div>
+        <div class="sum-card"><span>War Blockade Loss</span><strong id="sum-war-loss">$0</strong></div>
+        <div class="sum-card"><span>Active Mills &amp; Wheels</span><strong id="sum-mills">0</strong></div>
+        <div class="sum-card"><span>Coastal Defense</span><strong id="sum-defense">0%</strong></div>
+      </div>
+      <div id="summary-takeaway" class="takeaway-box"></div>
+      <button id="btn-restart-game" class="cta-btn">Play Another Era (1807–1815)</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
