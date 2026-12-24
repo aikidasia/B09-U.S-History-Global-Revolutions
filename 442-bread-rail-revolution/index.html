@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Bread, Rail, Revolution — Petrograd 1917</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --crimson: #C81D25;
+      --crimson-dark: #8E1118;
+      --charcoal: #1C1917;
+      --charcoal-mid: #2C2724;
+      --cream: #F5F0E6;
+      --parchment: #E7DEC8;
+      --ochre: #C98A2C;
+      --frost: #4A6475;
+      --border: 3px solid var(--charcoal);
+      --font-display: 'ChakraPetch', Impact, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+      --panel-w: 348px;
+      --hud-h: 64px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--cream);
+      color: var(--charcoal);
+      font-family: var(--font-mono);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ============ TOP HUD BAR ============ */
+    #hud-top {
+      pointer-events: auto;
+      height: var(--hud-h);
+      background: var(--charcoal);
+      color: var(--cream);
+      border-bottom: 4px solid var(--crimson);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 15;
+    }
+
+    .date-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--crimson);
+      color: var(--cream);
+      padding: 4px 12px;
+      border: 2px solid var(--cream);
+      min-width: 156px;
+      flex-shrink: 0;
+    }
+
+    .date-turn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      opacity: 0.92;
+    }
+
+    .date-label {
+      font-family: var(--font-display);
+      font-size: 18px;
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .gauges-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(110px, 1fr));
+      gap: 8px;
+      flex: 1;
+      max-width: 740px;
+    }
+
+    .gauge-card {
+      background: var(--charcoal-mid);
+      border: 2px solid #4A433E;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    .gauge-card.critical {
+      border-color: var(--crimson);
+      background: #361819;
+      animation: pulse-border 1.1s infinite alternate;
+    }
+
+    @keyframes pulse-border {
+      from { box-shadow: inset 0 0 0 1px var(--crimson); }
+      to { box-shadow: inset 0 0 10px rgba(200, 29, 37, 0.75); }
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .gauge-name {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      color: var(--parchment);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .gauge-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    .gauge-delta {
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 3px;
+    }
+    .gauge-delta.pos { color: #7CC576; }
+    .gauge-delta.neg { color: #FF5A5F; }
+
+    .gauge-track {
+      height: 8px;
+      background: #141210;
+      border: 1px solid #59504A;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 50%;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .crisis-pill {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      background: var(--crimson);
+      color: var(--cream);
+      border: 2px solid var(--cream);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .crisis-pill.frost {
+      background: var(--frost);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      background: var(--cream);
+      color: var(--charcoal);
+      border: 2px solid var(--charcoal);
+      font-family: var(--font-display);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--parchment); }
+    .icon-btn:active { transform: translateY(1px); }
+
+    /* ============ MAIN PLAYFIELD SHELL ============ */
+    #hud-body {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Left/bottom map overlay elements */
+    #map-hud-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      pointer-events: none;
+      min-width: 0;
+    }
+
+    #crisis-banner-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .map-alert-chip {
+      pointer-events: auto;
+      background: var(--charcoal);
+      color: var(--cream);
+      border-left: 6px solid var(--crimson);
+      border-top: 2px solid var(--charcoal);
+      border-right: 2px solid var(--charcoal);
+      border-bottom: 2px solid var(--charcoal);
+      padding: 6px 10px;
+      font-size: 12px;
+      box-shadow: 4px 4px 0 rgba(28, 25, 23, 0.35);
+      max-width: 360px;
+    }
+    .map-alert-chip.frost {
+      border-left-color: var(--frost);
+    }
+    .map-alert-chip strong {
+      font-family: var(--font-display);
+      color: #FF6B6B;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+    .map-alert-chip.frost strong {
+      color: #8FC1DF;
+    }
+
+    #status-bar {
+      pointer-events: auto;
+      align-self: flex-start;
+      background: rgba(245, 240, 230, 0.94);
+      border: 3px solid var(--charcoal);
+      box-shadow: 4px 4px 0 var(--charcoal);
+      padding: 7px 12px;
+      max-width: 560px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--charcoal);
+    }
+    #status-bar .status-tag {
+      display: inline-block;
+      background: var(--charcoal);
+      color: var(--cream);
+      font-family: var(--font-display);
+      font-size: 11px;
+      padding: 1px 6px;
+      margin-right: 6px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* ============ RIGHT COMMAND LEDGER ============ */
+    #command-panel {
+      pointer-events: auto;
+      width: var(--panel-w);
+      background: var(--cream);
+      border-left: 4px solid var(--charcoal);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      flex-shrink: 0;
+      box-shadow: -6px 0 18px rgba(28, 25, 23, 0.22);
+    }
+
+    .panel-section {
+      padding: 7px 11px;
+      border-bottom: 2px solid var(--charcoal);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title::before {
+      content: '';
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      background: var(--crimson);
+      transform: rotate(45deg);
+    }
+
+    .cap-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--charcoal);
+      color: var(--cream);
+      padding: 2px 6px;
+    }
+    .cap-badge.warn {
+      background: var(--crimson);
+    }
+
+    .alloc-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 5px;
+    }
+    .alloc-row:last-child { margin-bottom: 0; }
+
+    .alloc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .alloc-label {
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .alloc-hint {
+      font-size: 10.5px;
+      color: #574F49;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 26px;
+      background: var(--charcoal);
+      color: var(--cream);
+      border: 2px solid var(--charcoal);
+      font-family: var(--font-display);
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-btn:hover:not(:disabled) {
+      background: var(--crimson);
+      border-color: var(--crimson-dark);
+    }
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .step-pips {
+      flex: 1;
+      height: 18px;
+      background: var(--parchment);
+      border: 2px solid var(--charcoal);
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+    }
+
+    .pip {
+      flex: 1;
+      background: #D6CCB6;
+      transition: background-color 0.15s ease;
+    }
+    .pip.filled.grain { background: var(--ochre); }
+    .pip.filled.front { background: var(--crimson); }
+    .pip.filled.rail { background: var(--charcoal); }
+
+    .step-num {
+      width: 22px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Land Reform 3-way lever */
+    .policy-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .policy-btn {
+      background: var(--parchment);
+      color: var(--charcoal);
+      border: 2px solid var(--charcoal);
+      padding: 5px 4px;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .policy-btn.active {
+      background: var(--charcoal);
+      color: var(--cream);
+      box-shadow: inset 0 -3px 0 var(--crimson);
+    }
+
+    .policy-desc {
+      margin-top: 5px;
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: #463F3A;
+      background: var(--parchment);
+      padding: 4px 6px;
+      border-left: 3px solid var(--charcoal);
+    }
+
+    /* Telegram Card */
+    .telegram-box {
+      background: #EFE7D3;
+      border: 2px solid var(--charcoal);
+      padding: 6px 8px;
+      position: relative;
+    }
+
+    .telegram-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--crimson);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: 1px dashed var(--charcoal);
+      padding-bottom: 2px;
+      margin-bottom: 4px;
+    }
+
+    .telegram-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      color: var(--charcoal);
+    }
+
+    .telegram-body {
+      font-size: 11px;
+      line-height: 1.32;
+      color: #2A2522;
+      margin-bottom: 6px;
+    }
+
+    .telegram-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--cream);
+      color: var(--charcoal);
+      border: 2px solid var(--charcoal);
+      padding: 5px 7px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .choice-btn:hover {
+      background: #FFF9EE;
+    }
+    .choice-btn.selected {
+      background: var(--charcoal);
+      color: var(--cream);
+      border-color: var(--crimson);
+      box-shadow: 3px 3px 0 var(--crimson);
+    }
+
+    .choice-head {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .choice-effect {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.85;
+      display: block;
+      margin-top: 1px;
+    }
+
+    /* Dispatch CTA */
+    .dispatch-wrap {
+      flex-shrink: 0;
+      padding: 8px 11px 10px;
+      background: var(--parchment);
+      border-top: 3px solid var(--charcoal);
+      z-index: 5;
+    }
+
+    #btn-dispatch {
+      width: 100%;
+      min-height: 44px;
+      background: var(--crimson);
+      color: var(--cream);
+      border: 3px solid var(--charcoal);
+      box-shadow: 4px 4px 0 var(--charcoal);
+      font-family: var(--font-display);
+      font-size: 17px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    #btn-dispatch:hover:not(:disabled) {
+      background: #D9232C;
+    }
+    #btn-dispatch:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--charcoal);
+    }
+    #btn-dispatch:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    /* ============ TITLE OVERLAY ============ */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: auto;
+      background: rgba(28, 25, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .poster-card {
+      width: min(640px, 94vw);
+      background: var(--cream);
+      border: 5px solid var(--charcoal);
+      box-shadow: 12px 12px 0 var(--crimson);
+      padding: 24px 28px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .poster-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--crimson),
+        var(--crimson) 18px,
+        var(--charcoal) 18px,
+        var(--charcoal) 36px
+      );
+    }
+
+    .poster-emblem {
+      width: 118px;
+      height: 118px;
+      object-fit: contain;
+      margin-top: 8px;
+    }
+
+    .poster-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--crimson);
+      text-transform: uppercase;
+    }
+
+    .poster-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 0.96;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--charcoal);
+    }
+
+    .poster-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #36302C;
+      max-width: 520px;
+    }
+
+    .poster-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      margin: 4px 0;
+    }
+
+    .pillar {
+      background: var(--parchment);
+      border: 2px solid var(--charcoal);
+      padding: 7px 6px;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .pillar strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      color: var(--crimson);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .cta-btn {
+      min-width: 240px;
+      min-height: 52px;
+      padding: 12px 28px;
+      background: var(--crimson);
+      color: var(--cream);
+      border: 4px solid var(--charcoal);
+      box-shadow: 6px 6px 0 var(--charcoal);
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .cta-btn:hover { background: #DA232D; }
+    .cta-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 3px 3px 0 var(--charcoal);
+    }
+
+    /* ============ ENDING & HELP MODALS ============ */
+    #ending-overlay, #help-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      pointer-events: auto;
+      background: rgba(28, 25, 23, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .ending-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .ending-stat {
+      background: var(--charcoal);
+      color: var(--cream);
+      padding: 8px 6px;
+      border: 2px solid var(--charcoal);
+    }
+    .ending-stat .es-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      color: var(--parchment);
+      text-transform: uppercase;
+    }
+    .ending-stat .es-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    /* ============ RESPONSIVE (MOBILE LANDSCAPE & NARROW EDITOR PANE) ============ */
+    @media (max-width: 920px) {
+      :root {
+        --panel-w: 296px;
+        --hud-h: 56px;
+      }
+      .date-block {
+        min-width: 126px;
+        padding: 3px 8px;
+      }
+      .date-label { font-size: 14px; }
+      .gauges-row { gap: 5px; }
+      .gauge-card { padding: 4px 6px; }
+      .gauge-name { font-size: 10.5px; }
+      .gauge-val { font-size: 11.5px; }
+      .panel-section { padding: 8px 10px; }
+      .poster-card { padding: 16px 18px; gap: 8px; }
+      .poster-emblem { width: 82px; height: 82px; }
+      .poster-pillars { display: none; }
+    }
+
+    @media (max-height: 460px) {
+      :root {
+        --hud-h: 46px;
+        --panel-w: 292px;
+      }
+      .date-turn { font-size: 9.5px; }
+      .date-label { font-size: 13px; }
+      .gauge-card { padding: 2px 5px; gap: 2px; }
+      .gauge-track { height: 6px; }
+      .icon-btn { width: 32px; height: 32px; font-size: 14px; }
+      #status-bar { font-size: 10.5px; padding: 4px 8px; max-width: 340px; }
+      #mobile-tabs { display: grid; }
+      #command-panel[data-tab="orders"] .tab-telegram { display: none; }
+      #command-panel[data-tab="telegram"] .tab-orders { display: none; }
+      .panel-section { padding: 5px 8px; }
+      .section-head { margin-bottom: 3px; }
+      .alloc-row { margin-bottom: 4px; }
+      .alloc-hint { display: none; }
+      .step-btn { width: 28px; height: 24px; font-size: 15px; }
+      .step-pips { height: 16px; }
+      .policy-desc { display: none; }
+      .telegram-body { font-size: 10px; line-height: 1.25; margin-bottom: 4px; }
+      .choice-btn { padding: 4px 6px; }
+      .choice-head { font-size: 11px; }
+      .choice-effect { font-size: 9.5px; }
+      .dispatch-wrap { padding: 5px 8px 6px; }
+      #btn-dispatch { min-height: 36px; font-size: 14px; }
+      .poster-card { padding: 12px 18px; gap: 6px; }
+      .poster-emblem { width: 62px; height: 62px; margin-top: 4px; }
+      .poster-title { font-size: 26px; }
+      .poster-desc { font-size: 11.5px; line-height: 1.35; }
+      .cta-btn { min-height: 44px; font-size: 18px; padding: 8px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <header id="hud-top" class="hidden">
+      <div class="date-block">
+        <span class="date-turn" id="hud-turn">TURN 1 / 16</span>
+        <span class="date-label" id="hud-date">LATE FEB 1917</span>
+      </div>
+
+      <div class="gauges-row">
+        <div class="gauge-card" id="g-card-legitimacy">
+          <div class="gauge-header">
+            <span class="gauge-name">Gov't Legitimacy</span>
+            <span><span class="gauge-val" id="g-val-legitimacy">58</span><span class="gauge-delta" id="g-delta-legitimacy"></span></span>
+          </div>
+          <div class="gauge-track"><div class="gauge-fill" id="g-fill-legitimacy"></div></div>
+        </div>
+
+        <div class="gauge-card" id="g-card-soviet">
+          <div class="gauge-header">
+            <span class="gauge-name">Soviet Support</span>
+            <span><span class="gauge-val" id="g-val-soviet">52</span><span class="gauge-delta" id="g-delta-soviet"></span></span>
+          </div>
+          <div class="gauge-track"><div class="gauge-fill" id="g-fill-soviet"></div></div>
+        </div>
+
+        <div class="gauge-card" id="g-card-front">
+          <div class="gauge-header">
+            <span class="gauge-name">Front Morale</span>
+            <span><span class="gauge-val" id="g-val-front">54</span><span class="gauge-delta" id="g-delta-front"></span></span>
+          </div>
+          <div class="gauge-track"><div class="gauge-fill" id="g-fill-front"></div></div>
+        </div>
+
+        <div class="gauge-card" id="g-card-bread">
+          <div class="gauge-header">
+            <span class="gauge-name">Petrograd Bread</span>
+            <span><span class="gauge-val" id="g-val-bread">48</span><span class="gauge-delta" id="g-delta-bread"></span></span>
+          </div>
+          <div class="gauge-track"><div class="gauge-fill" id="g-fill-bread"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <span class="crisis-pill frost hidden" id="pill-fuel">FUEL STRIKE</span>
+        <span class="crisis-pill hidden" id="pill-siege">SIEGE RISK</span>
+        <button class="icon-btn" id="btn-mute" title="Toggle Audio">🔊</button>
+        <button class="icon-btn" id="btn-help" title="Operations Manual">?</button>
+      </div>
+    </header>
+
+    <!-- Main Playfield Overlay -->
+    <div id="hud-body" class="hidden">
+      <div id="map-hud-left">
+        <div id="crisis-banner-stack"></div>
+        <div id="status-bar">
+          <div class="status-tag">DISPATCH</div>
+          <div id="status-text">Allocate rail cars, set Land Reform, answer the Telegram, then DISPATCH.</div>
+        </div>
+      </div>
+
+      <aside id="command-panel" data-tab="orders">
+        <div id="mobile-tabs">
+          <button class="mobile-tab-btn active" data-tab-btn="orders">1. Orders</button>
+          <button class="mobile-tab-btn" data-tab-btn="telegram">2. Telegram</button>
+        </div>
+
+        <div id="command-scroll">
+          <!-- Rail & Supply Allocation -->
+          <section class="panel-section tab-orders">
+            <div class="section-head">
+              <span class="section-title">Rail Allocation</span>
+              <span class="cap-badge" id="rail-cap-badge">CARS: 10 / 10</span>
+            </div>
+
+            <div class="alloc-row">
+              <div class="alloc-top">
+                <span class="alloc-label">Urban Grain</span>
+                <span class="alloc-hint" id="hint-grain">Feeds Petrograd queues</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" data-alloc="urbanGrain" data-dir="-1" aria-label="Decrease Urban Grain">−</button>
+                <div class="step-pips" id="pips-urbanGrain"></div>
+                <button class="step-btn" data-alloc="urbanGrain" data-dir="1" aria-label="Increase Urban Grain">+</button>
+                <span class="step-num" id="num-urbanGrain">4</span>
+              </div>
+            </div>
+
+            <div class="alloc-row">
+              <div class="alloc-top">
+                <span class="alloc-label">Front Supply</span>
+                <span class="alloc-hint" id="hint-front">Eastern Front troops</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" data-alloc="frontSupply" data-dir="-1" aria-label="Decrease Front Supply">−</button>
+                <div class="step-pips" id="pips-frontSupply"></div>
+                <button class="step-btn" data-alloc="frontSupply" data-dir="1" aria-label="Increase Front Supply">+</button>
+                <span class="step-num" id="num-frontSupply">4</span>
+              </div>
+            </div>
+
+            <div class="alloc-row">
+              <div class="alloc-top">
+                <span class="alloc-label">Rail Maint.</span>
+                <span class="alloc-hint" id="hint-rail">Repairs &amp; coal clearing</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" data-alloc="railMaintenance" data-dir="-1" aria-label="Decrease Rail Maintenance">−</button>
+                <div class="step-pips" id="pips-railMaintenance"></div>
+                <button class="step-btn" data-alloc="railMaintenance" data-dir="1" aria-label="Increase Rail Maintenance">+</button>
+                <span class="step-num" id="num-railMaintenance">2</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Land-Reform Timeline -->
+          <section class="panel-section tab-orders">
+            <div class="section-head">
+              <span class="section-title">Land-Reform Timeline</span>
+              <span class="cap-badge" id="grain-yield-badge">YIELD: 100%</span>
+            </div>
+            <div class="policy-group">
+              <button class="policy-btn" data-policy="delay">Delay</button>
+              <button class="policy-btn active" data-policy="gradual">Gradual</button>
+              <button class="policy-btn" data-policy="accelerate">Accelerate</button>
+            </div>
+            <div class="policy-desc" id="policy-desc">
+              Balanced commission: steady grain yield, modest Dual Power friction.
+            </div>
+          </section>
+
+          <!-- Incoming Telegram -->
+          <section class="panel-section tab-telegram">
+            <div class="section-head">
+              <span class="section-title">Wire Telegram</span>
+              <span class="cap-badge" id="telegram-code">WIRE #01</span>
+            </div>
+            <div class="telegram-box">
+              <div class="telegram-meta">
+                <span id="telegram-origin">PETROGRAD CENTRAL WIRE</span>
+                <span id="telegram-urgency">URGENT</span>
+              </div>
+              <div class="telegram-title" id="telegram-title">February Uprising &amp; Dual Power</div>
+              <p class="telegram-body" id="telegram-body">
+                Loading dispatch...
+              </p>
+              <div class="telegram-choices" id="telegram-choices"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Dispatch Action -->
+        <div class="dispatch-wrap">
+          <button id="btn-dispatch">DISPATCH TRAINS ▶</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <img class="poster-emblem" src="assets/title_emblem.png" alt="Bread, Rail, Revolution Emblem">
+      <div class="poster-kicker">PETROGRAD · FEBRUARY – OCTOBER 1917</div>
+      <h1 class="poster-title">BREAD, RAIL,<br>REVOLUTION</h1>
+      <p class="poster-desc">
+        As 1917 rail-and-supply analyst, balance frozen tracks, Eastern Front troop trains, urban bread queues, and land-reform timelines while Dual Power teeters toward October.
+      </p>
+      <div class="poster-pillars">
+        <div class="pillar"><strong>1. Route Rail Cars</strong>Feed Petrograd, supply the Front, and repair frozen tracks.</div>
+        <div class="pillar"><strong>2. Set Land Reform</strong>Balance peasant grain yields against coalition legitimacy.</div>
+        <div class="pillar"><strong>3. Answer Telegrams</strong>Survive Fuel Strikes, Militia Seizures &amp; Winter Palace Siege.</div>
+      </div>
+      <button class="cta-btn" id="btn-start">BEGIN DISPATCH</button>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-overlay" class="hidden">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-kicker">OPERATIONS MANUAL · 1917 RAIL BUREAU</div>
+      <h2 class="poster-title" style="font-size: 28px;">HOW TO MANAGE THE CRISIS</h2>
+      <p class="poster-desc" style="text-align: left;">
+        • <strong>Rail Allocation:</strong> Distribute available rail cars each fortnight across <em>Urban Grain</em> (shortens Petrograd bread queues), <em>Front Supply</em> (prevents WWI mutiny), and <em>Rail Maint.</em> (keeps track integrity high).<br><br>
+        • <strong>Fuel Strikes:</strong> Coal shortages freeze half the rail network for 3 turns, cutting car capacity in half.<br><br>
+        • <strong>Militia Seizures:</strong> If Bread Supply or Soviet Support drops below 42, armed militias may seize grain cars right out of the Rail Yards.<br><br>
+        • <strong>Winter Palace Siege:</strong> Survive 16 turns to Late October without letting Legitimacy, Front Morale, or Bread collapse—or witness the October Revolution.
+      </p>
+      <button class="cta-btn" id="btn-help-close" style="min-width: 180px; font-size: 18px;">RESUME</button>
+    </div>
+  </div>
+
+  <!-- Ending Modal -->
+  <div id="ending-overlay" class="hidden">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-kicker" id="ending-kicker">OCTOBER 1917 · HISTORICAL OUTCOME</div>
+      <h2 class="poster-title" id="ending-title" style="font-size: 32px;">WINTER PALACE SIEGE</h2>
+      <p class="poster-desc" id="ending-desc"></p>
+      <div class="ending-stats" id="ending-stats"></div>
+      <button class="cta-btn" id="btn-restart">NEW CAMPAIGN</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

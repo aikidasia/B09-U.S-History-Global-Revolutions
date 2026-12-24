@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Ink, Rail, and Republic (1911–1920)</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #F4EBDC;
+      --parchment-deep: #E8D9BE;
+      --parchment-card: rgba(246, 239, 224, 0.96);
+      --ink: #1E1C1A;
+      --ink-soft: #4A433B;
+      --ink-line: rgba(30, 28, 26, 0.24);
+      --teal: #1F6E6C;
+      --teal-dark: #154E4C;
+      --ochre: #C88A36;
+      --ochre-dark: #9B641E;
+      --vermilion: #B83B2A;
+      --vermilion-dark: #8A281B;
+      --shadow: 0 8px 28px rgba(30, 24, 18, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #E8DCC6;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #phaser-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #phaser-host canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Broadsheet / Ledger Card Base */
+    .broadsheet-panel {
+      background: var(--parchment-card);
+      border: 2px solid var(--ink);
+      box-shadow: inset 0 0 0 3px var(--parchment), inset 0 0 0 4px rgba(30, 28, 26, 0.28), var(--shadow);
+      color: var(--ink);
+    }
+
+    /* Top National HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 10px;
+      border-right: 1px solid var(--ink-line);
+    }
+
+    .date-seal {
+      background: var(--vermilion);
+      color: #FDF8EE;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 4px 9px;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--vermilion-dark);
+      white-space: nowrap;
+    }
+
+    .turn-sub {
+      font-size: 12px;
+      color: var(--ink-soft);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .meters-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .meter-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 106px;
+      gap: 3px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      gap: 6px;
+    }
+
+    .meter-header .val {
+      font-size: 13px;
+    }
+
+    .meter-bar {
+      width: 100%;
+      height: 7px;
+      background: rgba(30, 28, 26, 0.14);
+      border: 1px solid rgba(30, 28, 26, 0.32);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.32s ease;
+    }
+
+    .meter-goal-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 60%;
+      width: 2px;
+      background: rgba(30, 28, 26, 0.55);
+    }
+
+    .fill-tax { background: var(--teal); }
+    .fill-lit { background: var(--ochre); }
+    .fill-unity { background: #2A6F8E; }
+    .fill-enth { background: #C45A2D; }
+    .fill-frag { background: var(--vermilion); }
+
+    .hud-resources {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 10px;
+      border-left: 1px solid var(--ink-line);
+    }
+
+    .res-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      background: var(--parchment-deep);
+      border: 1px solid var(--ink-line);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .res-pill .res-label {
+      font-weight: 400;
+      font-size: 11px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 7px 14px;
+      min-height: 36px;
+      border: 2px solid var(--ink);
+      background: var(--parchment);
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--parchment-deep);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #FDF8EE;
+      border-color: var(--teal-dark);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--teal-dark);
+    }
+
+    .btn-ochre {
+      background: var(--ochre);
+      color: #1E1C1A;
+      border-color: var(--ochre-dark);
+    }
+
+    .btn-ochre:hover:not(:disabled) {
+      background: #B57A29;
+    }
+
+    .btn-vermilion {
+      background: var(--vermilion);
+      color: #FDF8EE;
+      border-color: var(--vermilion-dark);
+    }
+
+    .btn-vermilion:hover:not(:disabled) {
+      background: var(--vermilion-dark);
+    }
+
+    .btn-icon {
+      padding: 6px 10px;
+      font-size: 13px;
+      min-width: 36px;
+    }
+
+    /* Middle Workspace: Map Prompt + Right Ledger Card */
+    #mid-area {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px 0;
+      min-height: 0;
+      gap: 12px;
+    }
+
+    #left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 280px;
+    }
+
+    #dispatch-toast {
+      padding: 8px 12px;
+      font-size: 13px;
+      line-height: 1.35;
+      border-left: 4px solid var(--teal);
+      background: rgba(246, 239, 224, 0.94);
+      border-top: 1px solid var(--ink-line);
+      border-right: 1px solid var(--ink-line);
+      border-bottom: 1px solid var(--ink-line);
+      box-shadow: 0 4px 14px rgba(30, 24, 18, 0.14);
+      max-width: 270px;
+    }
+
+    #dispatch-toast.alert {
+      border-left-color: var(--vermilion);
+    }
+
+    #dispatch-toast .toast-title {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--teal-dark);
+      margin-bottom: 2px;
+    }
+
+    #dispatch-toast.alert .toast-title {
+      color: var(--vermilion);
+    }
+
+    /* Province Ledger Card */
+    #province-card {
+      width: 320px;
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-left: auto;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 6px;
+      min-width: 0;
+    }
+
+    .prov-title {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .prov-region {
+      font-size: 11px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border: 1px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    .status-loyal { background: rgba(31, 110, 108, 0.16); color: var(--teal-dark); border-color: var(--teal); }
+    .status-contested { background: rgba(200, 138, 54, 0.22); color: #7C4F12; border-color: var(--ochre-dark); }
+    .status-warlord { background: rgba(184, 59, 42, 0.16); color: var(--vermilion-dark); border-color: var(--vermilion); }
+
+    .prov-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .feature-chip {
+      font-size: 11px;
+      padding: 2px 7px;
+      background: var(--parchment-deep);
+      border: 1px solid var(--ink-line);
+      font-weight: 700;
+    }
+
+    .feature-chip.press { border-color: var(--ochre-dark); color: #7C4F12; }
+    .feature-chip.uni { border-color: var(--teal); color: var(--teal-dark); }
+    .feature-chip.permit { border-color: var(--teal); background: rgba(31, 110, 108, 0.14); color: var(--teal-dark); }
+
+    .prov-flavor {
+      font-size: 12px;
+      color: var(--ink-soft);
+      line-height: 1.3;
+      font-style: italic;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+      border-bottom: 1px solid var(--ink-line);
+      padding-bottom: 2px;
+      margin-top: 1px;
+    }
+
+    .action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .action-btn {
+      width: 100%;
+      text-align: left;
+      padding: 6px 9px;
+      border: 1.5px solid var(--ink);
+      background: var(--parchment);
+      color: var(--ink);
+      cursor: pointer;
+      font-family: 'Spectral', Georgia, serif;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      transition: background 0.12s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: var(--parchment-deep);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .action-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .action-cost {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      white-space: nowrap;
+    }
+
+    .action-desc {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      line-height: 1.25;
+    }
+
+    .editorial-box {
+      border: 1.5px solid var(--ochre-dark);
+      background: rgba(200, 138, 54, 0.11);
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .editorial-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6B420C;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Bottom Legend / Objective Strip */
+    #bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid var(--ink);
+    }
+
+    .dot-loyal { background: var(--teal); }
+    .dot-contested { background: var(--ochre); }
+    .dot-warlord { background: var(--vermilion); }
+
+    .goal-summary {
+      font-weight: 700;
+      color: var(--teal-dark);
+    }
+
+    /* Hover Tooltip */
+    #map-tooltip {
+      position: fixed;
+      z-index: 30;
+      pointer-events: none;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: rgba(30, 28, 26, 0.92);
+      color: #F4EBDC;
+      border: 1px solid var(--ochre);
+      max-width: 220px;
+      line-height: 1.35;
+    }
+
+    /* Modal Backdrop (Title, Event Broadsheet, Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(24, 21, 18, 0.44);
+    }
+
+    #title-modal {
+      background: rgba(24, 21, 18, 0.28);
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .masthead {
+      text-align: center;
+      border-top: 3px double var(--ink);
+      border-bottom: 3px double var(--ink);
+      padding: 8px 0;
+    }
+
+    .masthead-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--vermilion);
+      font-weight: 700;
+    }
+
+    .masthead-title {
+      font-size: clamp(24px, 3.8vw, 36px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 4px 0;
+      letter-spacing: 0.02em;
+    }
+
+    .masthead-sub {
+      font-size: 14px;
+      color: var(--ink-soft);
+      font-style: italic;
+    }
+
+    .brief-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      font-size: 13px;
+      line-height: 1.38;
+    }
+
+    .brief-box {
+      background: rgba(232, 217, 190, 0.55);
+      border: 1px solid var(--ink-line);
+      padding: 8px 10px;
+    }
+
+    .brief-box strong {
+      display: block;
+      color: var(--teal-dark);
+      margin-bottom: 2px;
+      font-size: 13px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .event-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .event-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border: 2px solid var(--ink);
+      background: var(--parchment);
+      color: var(--ink);
+      cursor: pointer;
+      font-family: 'Spectral', Georgia, serif;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .choice-btn:hover {
+      background: var(--parchment-deep);
+      border-color: var(--teal);
+    }
+
+    .choice-label {
+      font-weight: 700;
+      font-size: 15px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .choice-effects {
+      font-size: 12px;
+      color: var(--teal-dark);
+      font-weight: 700;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .summary-stat {
+      background: rgba(232, 217, 190, 0.55);
+      border: 1px solid var(--ink-line);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .summary-stat strong {
+      font-size: 17px;
+      color: var(--teal-dark);
+    }
+
+    /* Responsive adjustments for editor pane (~820px) and mobile landscape (844x390) */
+    @media (max-width: 900px) and (min-height: 461px) {
+      #top-hud {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .meter-item {
+        min-width: 80px;
+      }
+      .meter-header {
+        font-size: 11px;
+      }
+      #province-card {
+        width: 270px;
+        padding: 9px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-overlay {
+        padding: 5px 8px;
+      }
+      #top-hud {
+        padding: 4px 8px;
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      .hud-brand {
+        padding-right: 6px;
+        gap: 4px;
+      }
+      .date-seal {
+        font-size: 12px;
+        padding: 3px 6px;
+      }
+      .turn-sub {
+        display: none;
+      }
+      .meters-row {
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .meter-item {
+        min-width: 58px;
+      }
+      .meter-header {
+        font-size: 10px;
+      }
+      .meter-header .val {
+        font-size: 11px;
+      }
+      .hud-resources {
+        padding-left: 6px;
+        gap: 4px;
+      }
+      .res-pill {
+        padding: 3px 6px;
+        font-size: 11px;
+      }
+      .btn {
+        min-height: 28px;
+        padding: 3px 8px;
+        font-size: 11px;
+      }
+      .btn-icon {
+        min-width: 28px;
+        padding: 3px 6px;
+      }
+      #mid-area {
+        padding: 5px 0 0 0;
+      }
+      #dispatch-toast {
+        padding: 5px 8px;
+        font-size: 11px;
+        max-width: 210px;
+      }
+      #bottom-bar {
+        display: none;
+      }
+      #province-card {
+        width: 284px;
+        padding: 7px 9px;
+        gap: 4px;
+      }
+      .prov-title {
+        font-size: 15px;
+      }
+      .prov-region, .prov-flavor, .action-desc {
+        display: none;
+      }
+      .prov-badges {
+        gap: 4px;
+      }
+      .feature-chip {
+        font-size: 10px;
+        padding: 1px 5px;
+      }
+      .section-label {
+        font-size: 10px;
+      }
+      .action-list {
+        gap: 4px;
+      }
+      .action-btn {
+        padding: 4px 7px;
+      }
+      .action-top {
+        font-size: 11.5px;
+      }
+      .action-cost {
+        font-size: 10.5px;
+      }
+      .modal-card {
+        padding: 10px 14px;
+        gap: 7px;
+        width: min(600px, 100%);
+      }
+      .masthead {
+        padding: 4px 0;
+      }
+      .masthead-kicker {
+        font-size: 10px;
+      }
+      .masthead-title {
+        font-size: 20px !important;
+        margin: 2px 0;
+      }
+      .masthead-sub {
+        font-size: 11.5px;
+      }
+      #title-modal p {
+        font-size: 11.5px !important;
+        line-height: 1.3 !important;
+      }
+      .brief-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      .brief-box {
+        padding: 5px 7px;
+      }
+      .brief-box strong {
+        font-size: 11.5px;
+        margin-bottom: 1px;
+      }
+      #btn-start {
+        font-size: 13px !important;
+        padding: 6px 18px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <div id="phaser-host"></div>
+
+    <div id="ui-overlay">
+      <!-- Top National Meters HUD -->
+      <header id="top-hud" class="broadsheet-panel interactive hidden">
+        <div class="hud-brand">
+          <div id="hud-date" class="date-seal">1911 Q4</div>
+          <div id="hud-turn" class="turn-sub">Term 1 / 18</div>
+        </div>
+
+        <div class="meters-row">
+          <div class="meter-item" title="Central Tax Authority (drops to 0 = collapse)">
+            <div class="meter-header"><span>Tax Auth.</span><span id="val-tax" class="val">55</span></div>
+            <div class="meter-bar"><div id="bar-tax" class="meter-fill fill-tax" style="width:55%"></div></div>
+          </div>
+          <div class="meter-item" title="Vernacular Literacy / Baihua (Goal: 60+ by 1920)">
+            <div class="meter-header"><span>Literacy</span><span id="val-lit" class="val">24</span></div>
+            <div class="meter-bar"><div id="bar-lit" class="meter-fill fill-lit" style="width:24%"></div><div class="meter-goal-tick"></div></div>
+          </div>
+          <div class="meter-item" title="Constitutional Unity (Goal: 60+ by 1920)">
+            <div class="meter-header"><span>Unity</span><span id="val-unity" class="val">38</span></div>
+            <div class="meter-bar"><div id="bar-unity" class="meter-fill fill-unity" style="width:38%"></div><div class="meter-goal-tick"></div></div>
+          </div>
+          <div class="meter-item" title="May Fourth Grassroots Enthusiasm">
+            <div class="meter-header"><span>Enthusiasm</span><span id="val-enth" class="val">25</span></div>
+            <div class="meter-bar"><div id="bar-enth" class="meter-fill fill-enth" style="width:25%"></div></div>
+          </div>
+          <div class="meter-item" title="Warlord Fragmentation (100% = Republic Splinters)">
+            <div class="meter-header"><span>Warlords</span><span id="val-frag" class="val">12%</span></div>
+            <div class="meter-bar"><div id="bar-frag" class="meter-fill fill-frag" style="width:12%"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-resources">
+          <div class="res-pill" title="National Treasury (Silver Yuan)">
+            <span class="res-label">Yuan</span>
+            <span id="val-treasury">¥120</span>
+          </div>
+          <div class="res-pill" title="Action Points remaining this term">
+            <span class="res-label">AP</span>
+            <span id="val-ap">3/3</span>
+          </div>
+          <button id="btn-mute" class="btn btn-icon" type="button" title="Toggle Sound">Audio</button>
+          <button id="btn-help-hud" class="btn btn-icon" type="button" title="How to Play">?</button>
+          <button id="btn-end-turn" class="btn btn-vermilion" type="button">End Quarter</button>
+        </div>
+      </header>
+
+      <!-- Middle Area: Dispatches + Province Ledger -->
+      <div id="mid-area">
+        <div id="left-column">
+          <div id="dispatch-toast" class="hidden">
+            <div id="toast-title" class="toast-title">Dispatch</div>
+            <div id="toast-body">Select any province on the map to build rail, publish journals, or rally students.</div>
+          </div>
+        </div>
+
+        <aside id="province-card" class="broadsheet-panel interactive hidden" aria-label="Province Ledger">
+          <!-- Populated dynamically by BroadsheetUI -->
+        </aside>
+      </div>
+
+      <!-- Bottom Legend & Goal Strip -->
+      <footer id="bottom-bar" class="broadsheet-panel interactive hidden">
+        <div class="legend-row">
+          <span class="legend-item"><span class="dot dot-loyal"></span>Constitutional</span>
+          <span class="legend-item"><span class="dot dot-contested"></span>Contested</span>
+          <span class="legend-item"><span class="dot dot-warlord"></span>Warlord-Splintered</span>
+          <span class="legend-item">Press = Ochre Glow</span>
+          <span class="legend-item">Rail = Teal Track</span>
+        </div>
+        <div id="goal-summary" class="goal-summary">Goal by 1920: Unity ≥ 60 &amp; Literacy ≥ 60 | Keep Tax &gt; 0 &amp; Warlords &lt; 100%</div>
+      </footer>
+    </div>
+
+    <!-- Hover Tooltip -->
+    <div id="map-tooltip" class="hidden"></div>
+
+    <!-- Title Overlay (over live animated map) -->
+    <div id="title-modal" class="modal-backdrop interactive">
+      <div class="modal-card broadsheet-panel">
+        <div class="masthead">
+          <div class="masthead-kicker">Shanghai Editorial Chronicle • 1911–1920</div>
+          <h1 class="masthead-title">INK, RAIL, AND REPUBLIC</h1>
+          <div class="masthead-sub">From the Xinhai Revolution to the May Fourth Movement</div>
+        </div>
+
+        <p style="font-size:14px; line-height:1.48; text-align:center;">
+          As the centuries-old Qing Dynasty falls in 1911, guide civic assemblies and student presses across China. Lay provincial rail lines, publish vernacular <em>baihua</em> reform journals, and unite the Republic before regional warlords splinter the nation.
+        </p>
+
+        <div class="brief-grid">
+          <div class="brief-box">
+            <strong>1. Rail &amp; Tax Authority</strong>
+            Build rail links to bind provinces, raise Central Tax Authority, and fund the Republic.
+          </div>
+          <div class="brief-box">
+            <strong>2. Vernacular Press (Baihua)</strong>
+            Print bold critiques for rapid literacy or choose editorial compromise to deter raids.
+          </div>
+          <div class="brief-box">
+            <strong>3. Safe Passage &amp; Debates</strong>
+            Trade tax shares for governor permits, and host open-air university debates for May Fourth enthusiasm.
+          </div>
+          <div class="brief-box">
+            <strong>4. Victory by 1920</strong>
+            Reach 1920 Q1 with Unity ≥ 60 and Literacy ≥ 60 before Tax hits 0 or Warlords reach 100%.
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-start" class="btn btn-primary" type="button" style="font-size:16px; padding:10px 26px;">Begin Simulation</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historical Event Broadsheet Modal -->
+    <div id="event-modal" class="modal-backdrop interactive hidden">
+      <div class="modal-card broadsheet-panel">
+        <div class="masthead">
+          <div id="event-kicker" class="masthead-kicker">THE REPUBLICAN GAZETTE • SPECIAL DISPATCH</div>
+          <h2 id="event-title" class="masthead-title" style="font-size:24px;">Event Headline</h2>
+          <div id="event-date" class="masthead-sub">1911 Q4</div>
+        </div>
+        <p id="event-body" class="event-body"></p>
+        <div id="event-choices" class="event-choices"></div>
+      </div>
+    </div>
+
+    <!-- Help Modal (in-game) -->
+    <div id="help-modal" class="modal-backdrop interactive hidden">
+      <div class="modal-card broadsheet-panel">
+        <div class="masthead">
+          <div class="masthead-kicker">Civic Publisher's Field Guide</div>
+          <h2 class="masthead-title" style="font-size:24px;">HOW TO PLAY</h2>
+        </div>
+        <div class="brief-grid">
+          <div class="brief-box">
+            <strong>Build Rail Links (1 AP)</strong>
+            Connect adjacent cities. Raises Tax Authority, Constitutional Unity, and quarterly silver income.
+          </div>
+          <div class="brief-box">
+            <strong>Publish Reform Journals (1 AP)</strong>
+            Choose Bold Critique (fast Literacy &amp; Enthusiasm, higher raid risk) or Moderate Compromise (safer).
+          </div>
+          <div class="brief-box">
+            <strong>Safe Passage Permits (1 AP)</strong>
+            Trade 5 Tax Authority &amp; ¥15 with governors to shield presses and rails from warlord raids for 3 turns.
+          </div>
+          <div class="brief-box">
+            <strong>Open-Air Debates (1 AP)</strong>
+            Hold rallies on university steps to surge May Fourth Enthusiasm and strengthen Unity.
+          </div>
+        </div>
+        <p style="font-size:13px; color:var(--ink-soft); text-align:center;">
+          Tip: If Central Tax Authority falls below 45, regional warlords gain leverage and splinter contested provinces. Click any province on the map to act.
+        </p>
+        <div class="modal-actions">
+          <button id="btn-close-help" class="btn btn-primary" type="button">Return to Map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End-of-Era Summary Modal -->
+    <div id="summary-modal" class="modal-backdrop interactive hidden">
+      <div class="modal-card broadsheet-panel">
+        <div class="masthead">
+          <div id="summary-kicker" class="masthead-kicker">HISTORICAL ASSESSMENT • 1920</div>
+          <h2 id="summary-title" class="masthead-title" style="font-size:28px;">Victory</h2>
+          <div id="summary-sub" class="masthead-sub">The Republic Endures</div>
+        </div>
+        <p id="summary-body" class="event-body"></p>
+        <div id="summary-stats" class="summary-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-play-again" class="btn btn-primary" type="button" style="font-size:16px; padding:10px 24px;">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

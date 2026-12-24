@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Candles Over Berlin — Autumn 1989</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-night: #0b111e;
+      --panel-bg: rgba(13, 20, 34, 0.88);
+      --panel-border: rgba(244, 185, 98, 0.34);
+      --amber: #f6b95c;
+      --amber-bright: #ffd98a;
+      --cyan: #72c8e8;
+      --danger: #ef5b5b;
+      --calm: #5cd69a;
+      --text-main: #f3efe4;
+      --text-dim: #a9b5c9;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-night);
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    #hud-layer.hidden {
+      display: none;
+    }
+
+    /* Top Bar */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .date-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 180px;
+    }
+
+    .date-label {
+      font-family: 'Spectral', serif;
+      font-size: 18px;
+      line-height: 1.1;
+      color: var(--amber-bright);
+      letter-spacing: 0.04em;
+    }
+
+    .phase-sub {
+      font-size: 11px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .meters-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      justify-content: center;
+      min-width: 260px;
+    }
+
+    .meter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 130px;
+      flex: 1;
+      max-width: 200px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+
+    .meter-head strong {
+      color: var(--text-main);
+    }
+
+    .meter-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .meter-fill.momentum {
+      background: linear-gradient(90deg, #d98a36, #ffd98a);
+      box-shadow: 0 0 10px rgba(246, 185, 92, 0.5);
+    }
+
+    .meter-fill.tension {
+      background: linear-gradient(90deg, #e09145, #ef5b5b);
+    }
+
+    .meter-fill.diplomacy {
+      background: linear-gradient(90deg, #3c98c2, #72c8e8);
+    }
+
+    .stats-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .vigil-counter {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.15;
+    }
+
+    .vigil-counter .lbl {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .vigil-counter .val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--amber-bright);
+    }
+
+    .icon-btn {
+      min-width: 42px;
+      min-height: 42px;
+      padding: 6px 10px;
+      background: rgba(20, 30, 48, 0.92);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--amber-bright);
+      background: rgba(34, 48, 72, 0.95);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom Region: Ticker + Contextual Action Dock */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ticker-plate {
+      flex: 1;
+      max-width: 580px;
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+    }
+
+    .ticker-badge {
+      background: rgba(246, 185, 92, 0.16);
+      border: 1px solid rgba(246, 185, 92, 0.5);
+      color: var(--amber-bright);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      letter-spacing: 0.06em;
+    }
+
+    .ticker-badge.urgent {
+      background: rgba(239, 91, 91, 0.22);
+      border-color: var(--danger);
+      color: #ffb0b0;
+      animation: pulseBadge 1s infinite alternate;
+    }
+
+    @keyframes pulseBadge {
+      from { opacity: 0.75; }
+      to { opacity: 1; }
+    }
+
+    .ticker-text {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    /* Contextual Selection & Action Dock */
+    .action-dock {
+      width: 340px;
+      max-width: 46vw;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 14px;
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 6px;
+    }
+
+    .dock-title {
+      font-family: 'Spectral', serif;
+      font-size: 19px;
+      color: var(--amber-bright);
+      line-height: 1.1;
+    }
+
+    .dock-status {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(92, 214, 154, 0.16);
+      color: var(--calm);
+      border: 1px solid rgba(92, 214, 154, 0.4);
+      white-space: nowrap;
+    }
+
+    .dock-status.warn {
+      background: rgba(246, 185, 92, 0.2);
+      color: var(--amber-bright);
+      border-color: var(--amber);
+    }
+
+    .dock-status.danger {
+      background: rgba(239, 91, 91, 0.24);
+      color: #ffc2c2;
+      border-color: var(--danger);
+      animation: pulseBadge 0.7s infinite alternate;
+    }
+
+    .dock-status.open {
+      background: rgba(255, 217, 138, 0.28);
+      color: #fff3c4;
+      border-color: var(--amber-bright);
+    }
+
+    .dock-meta {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    .dock-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 132px;
+      min-height: 44px;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, rgba(35, 50, 76, 0.95), rgba(20, 30, 48, 0.95));
+      border: 1px solid rgba(246, 185, 92, 0.45);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-family: 'SpaceMono', monospace;
+      cursor: pointer;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      text-align: left;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      border-color: var(--amber-bright);
+      box-shadow: 0 0 12px rgba(246, 185, 92, 0.35);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .action-btn.urgent-action {
+      border-color: var(--amber-bright);
+      background: linear-gradient(180deg, rgba(145, 78, 32, 0.92), rgba(88, 42, 18, 0.95));
+      box-shadow: 0 0 16px rgba(246, 185, 92, 0.65);
+    }
+
+    .action-btn .btn-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--amber-bright);
+    }
+
+    .action-btn .btn-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    /* Fullscreen Title & End Overlays */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 23, 39, 0.58), rgba(7, 11, 20, 0.86));
+      pointer-events: auto;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      background: rgba(11, 18, 31, 0.92);
+      border: 1px solid rgba(246, 185, 92, 0.48);
+      border-radius: 10px;
+      padding: 26px 28px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72), 0 0 40px rgba(246, 185, 92, 0.12);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .modal-title {
+      font-family: 'Spectral', serif;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.06;
+      color: var(--amber-bright);
+      margin: 0;
+      text-shadow: 0 2px 18px rgba(246, 185, 92, 0.35);
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #d9dfeb;
+      margin: 0;
+      max-width: 480px;
+    }
+
+    .brief-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .brief-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brief-cell strong {
+      font-size: 12px;
+      color: var(--amber-bright);
+    }
+
+    .brief-cell span {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    .primary-cta {
+      margin-top: 6px;
+      min-width: 210px;
+      min-height: 48px;
+      padding: 12px 26px;
+      background: linear-gradient(180deg, #f6b95c, #cf832a);
+      border: 1px solid #ffe4aa;
+      border-radius: 7px;
+      color: #141923;
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(246, 185, 92, 0.38);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(246, 185, 92, 0.25);
+      border-radius: 6px;
+      padding: 10px 8px;
+    }
+
+    .stat-box .s-val {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--amber-bright);
+    }
+
+    .stat-box .s-lbl {
+      font-size: 10px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Compact responsive adjustments for landscape phones & narrow editor pane */
+    @media (max-width: 900px), (max-height: 480px) {
+      #hud-layer {
+        padding: 8px 10px;
+      }
+      .hud-plate {
+        padding: 5px 9px;
+      }
+      .date-block {
+        min-width: 135px;
+      }
+      .date-label {
+        font-size: 15px;
+      }
+      .phase-sub {
+        font-size: 10px;
+      }
+      .meters-group {
+        gap: 8px;
+        min-width: 210px;
+      }
+      .meter-item {
+        min-width: 95px;
+      }
+      .ticker-plate {
+        min-height: 40px;
+        padding: 6px 10px;
+      }
+      .ticker-text {
+        font-size: 12px;
+      }
+      .action-dock {
+        width: 280px;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .dock-title {
+        font-size: 16px;
+      }
+      .dock-meta {
+        font-size: 11px;
+      }
+      .action-btn {
+        min-width: 115px;
+        min-height: 44px;
+        padding: 6px 8px;
+      }
+      .modal-card {
+        padding: 16px 18px;
+        gap: 10px;
+      }
+      .brief-grid {
+        gap: 6px;
+      }
+      .brief-cell {
+        padding: 7px 6px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="hud-layer" class="hidden">
+    <div class="hud-top">
+      <div class="hud-plate date-block">
+        <div class="date-label" id="hud-date">SEP 10, 1989</div>
+        <div class="phase-sub" id="hud-phase">GLASNOST &amp; BORDER SIGNALS</div>
+      </div>
+
+      <div class="hud-plate meters-group">
+        <div class="meter-item">
+          <div class="meter-head"><span>MOMENTUM</span><strong id="hud-momentum-val">0%</strong></div>
+          <div class="meter-track"><div class="meter-fill momentum" id="hud-momentum-bar"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-head"><span>TENSION</span><strong id="hud-tension-val">15%</strong></div>
+          <div class="meter-track"><div class="meter-fill tension" id="hud-tension-bar"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-head"><span>DIPLOMACY</span><strong id="hud-diplomacy-val">60</strong></div>
+          <div class="meter-track"><div class="meter-fill diplomacy" id="hud-diplomacy-bar"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-plate stats-right">
+        <div class="vigil-counter">
+          <span class="lbl">VIGILS</span>
+          <span class="val" id="hud-vigils">12,000</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound">SFX</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-plate ticker-plate">
+        <span class="ticker-badge" id="ticker-tag">DISPATCH</span>
+        <span class="ticker-text" id="ticker-text">Autumn 1989: Select a capital city or Berlin checkpoint to guide the peaceful transition.</span>
+      </div>
+
+      <div class="hud-plate action-dock" id="action-dock">
+        <div class="dock-header">
+          <span class="dock-title" id="dock-title">Leipzig</span>
+          <span class="dock-status" id="dock-status">ACTIVE</span>
+        </div>
+        <div class="dock-meta" id="dock-meta">Monday candlelight vigils building civic momentum.</div>
+        <div class="dock-actions" id="dock-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-kicker">AUTUMN 1989 · HISTORIAN'S DISPATCH</div>
+      <h1 class="modal-title">Candles Over Berlin</h1>
+      <p class="modal-desc">
+        Track the domino pressures of Glasnost, Hungary's border opening, and Monday candlelight vigils from Warsaw to Prague—guiding Berlin's checkpoints open on November 9, 1989 without bloodshed.
+      </p>
+      <div class="brief-grid">
+        <div class="brief-cell">
+          <strong>Coordinate Marches</strong>
+          <span>Tap capitals to dispatch peaceful vigil columns toward Berlin.</span>
+        </div>
+        <div class="brief-cell">
+          <strong>Reroute Queues</strong>
+          <span>Balance Berlin checkpoint crowds before lines overflow.</span>
+        </div>
+        <div class="brief-cell">
+          <strong>De-escalate Guards</strong>
+          <span>Use bold Diplomatic Gestures when border guards freeze up.</span>
+        </div>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button" disabled>LOADING MAP...</button>
+    </div>
+  </div>
+
+  <!-- End Screen Overlay -->
+  <div id="end-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="end-kicker">NOVEMBER 9, 1989</div>
+      <h2 class="modal-title" id="end-title">The Wall Opens</h2>
+      <p class="modal-desc" id="end-desc"></p>
+      <div class="end-stats">
+        <div class="stat-box">
+          <div class="s-val" id="end-vigils">0</div>
+          <div class="s-lbl">Demonstrators</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-val" id="end-gates">0 / 3</div>
+          <div class="s-lbl">Gates Opened</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-val" id="end-deesc">0</div>
+          <div class="s-lbl">De-escalations</div>
+        </div>
+      </div>
+      <button id="btn-restart" class="primary-cta" type="button">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

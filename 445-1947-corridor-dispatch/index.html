@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>1947 Corridor Dispatch</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #F4EFE6;
+      --parchment-deep: #E8DFCE;
+      --parchment-card: rgba(246, 241, 232, 0.96);
+      --ink: #2B303A;
+      --ink-muted: #59606D;
+      --canal: #2E6F95;
+      --canal-light: #4A90B8;
+      --border-terra: #B85D3B;
+      --ochre: #C28A38;
+      --sage: #4F6F58;
+      --danger: #A63A32;
+      --line: rgba(43, 48, 58, 0.24);
+      --line-strong: rgba(43, 48, 58, 0.55);
+      --shadow: 0 4px 16px rgba(32, 28, 22, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--parchment);
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom))
+        max(10px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top Civic Resource Bar */
+    .top-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--parchment-card);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow);
+      flex-wrap: nowrap;
+    }
+
+    .metrics-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 auto;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .metric-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px 2px 6px;
+      border-right: 1px solid var(--line);
+    }
+
+    .metric-box:last-child {
+      border-right: none;
+    }
+
+    .metric-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      line-height: 1.1;
+    }
+
+    .metric-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .metric-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .bar-track {
+      width: 72px;
+      height: 7px;
+      background: rgba(43, 48, 58, 0.14);
+      border: 1px solid rgba(43, 48, 58, 0.3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 50%;
+      transition: width 0.2s ease, background-color 0.25s ease;
+    }
+
+    .bar-fill.stability { background: var(--sage); }
+    .bar-fill.stability.warn { background: var(--ochre); }
+    .bar-fill.stability.crit { background: var(--danger); }
+    .bar-fill.water { background: var(--canal); }
+    .bar-fill.water.low { background: var(--danger); }
+
+    .dual-water {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .water-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .water-row .bar-track {
+      width: 52px;
+      height: 6px;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .clock-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--parchment-deep);
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      padding: 4px 8px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 36px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 3px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--parchment);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, transform 0.08s;
+    }
+
+    .icon-btn:hover { background: var(--parchment-deep); }
+    .icon-btn:active { transform: translateY(1px); }
+    .icon-btn.active {
+      background: var(--ink);
+      color: var(--parchment);
+    }
+
+    /* Bulletin / Alert Strip */
+    .bulletin-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 6px;
+      pointer-events: none;
+    }
+
+    .bulletin {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(246, 241, 232, 0.95);
+      border: 1.5px solid var(--border-terra);
+      border-left: 5px solid var(--border-terra);
+      border-radius: 3px;
+      padding: 4px 12px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      max-width: min(680px, 92vw);
+    }
+
+    .bulletin.info {
+      border-color: var(--canal);
+      border-left-color: var(--canal);
+    }
+
+    .bulletin.good {
+      border-color: var(--sage);
+      border-left-color: var(--sage);
+    }
+
+    .bulletin-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 5px;
+      border-radius: 2px;
+      background: var(--border-terra);
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .bulletin.info .bulletin-tag { background: var(--canal); }
+    .bulletin.good .bulletin-tag { background: var(--sage); }
+
+    .bulletin-text {
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    /* Bottom Dispatch & Treaty Console */
+    .bottom-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--parchment-card);
+      border: 1.5px solid var(--line-strong);
+      border-radius: 4px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .console-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .group-caption {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+
+    .tool-btn {
+      font-family: 'Spectral', serif;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 3px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--parchment);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover { background: var(--parchment-deep); }
+    .tool-btn:active { transform: translateY(1px); }
+    .tool-btn.active {
+      background: var(--ink);
+      color: var(--parchment);
+      border-color: var(--ink);
+    }
+    .tool-btn.treaty {
+      border-color: var(--border-terra);
+    }
+    .tool-btn.treaty.ready {
+      background: #FBF6EC;
+      border-color: var(--border-terra);
+      box-shadow: inset 0 0 0 1px rgba(184, 93, 59, 0.25);
+    }
+    .tool-btn.treaty.active-treaty {
+      background: var(--sage);
+      color: #fff;
+      border-color: var(--sage);
+    }
+    .tool-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .badge-num {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 2px;
+      background: rgba(43, 48, 58, 0.12);
+    }
+
+    .tool-btn.active .badge-num {
+      background: rgba(244, 239, 230, 0.22);
+      color: var(--parchment);
+    }
+
+    .sluice-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 8px;
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+    }
+
+    .sluice-readout {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--canal);
+      min-width: 82px;
+      text-align: center;
+    }
+
+    .goodwill-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--border-terra);
+      padding: 3px 7px;
+      border-radius: 3px;
+      background: rgba(184, 93, 59, 0.1);
+      border: 1px solid rgba(184, 93, 59, 0.35);
+      white-space: nowrap;
+    }
+
+    /* Tooltip */
+    #map-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 25;
+      background: rgba(43, 48, 58, 0.94);
+      color: var(--parchment);
+      border: 1px solid rgba(244, 239, 230, 0.35);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      max-width: 240px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      display: none;
+    }
+
+    #map-tooltip strong {
+      display: block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #F2D29B;
+      margin-bottom: 2px;
+    }
+
+    /* Modals (Title, Help, Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(34, 38, 44, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .dossier-card {
+      width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--parchment);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      box-shadow: 0 14px 40px rgba(24, 22, 18, 0.34);
+      padding: 22px 26px;
+      position: relative;
+    }
+
+    .dossier-card::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(43, 48, 58, 0.22);
+      pointer-events: none;
+    }
+
+    .dossier-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--border-terra);
+      margin-bottom: 4px;
+    }
+
+    .dossier-title {
+      font-family: 'Spectral', serif;
+      font-size: clamp(26px, 4vw, 36px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    .dossier-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 0 14px;
+    }
+
+    .briefing-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .briefing-list li {
+      background: var(--parchment-deep);
+      border-left: 3px solid var(--canal);
+      padding: 7px 10px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .briefing-list li.terra {
+      border-left-color: var(--border-terra);
+    }
+
+    .briefing-list li.sage {
+      border-left-color: var(--sage);
+    }
+
+    .briefing-list strong {
+      color: var(--ink);
+    }
+
+    .primary-cta {
+      font-family: 'Spectral', serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 11px 24px;
+      min-height: 46px;
+      border-radius: 3px;
+      border: 2px solid var(--ink);
+      background: var(--ink);
+      color: var(--parchment);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.14s, transform 0.08s;
+    }
+
+    .primary-cta:hover {
+      background: #1B2028;
+    }
+
+    .primary-cta:active {
+      transform: translateY(1px);
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .record-note {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .summary-stat {
+      background: var(--parchment-deep);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 10px 12px;
+    }
+
+    .summary-stat .metric-label {
+      margin-bottom: 4px;
+    }
+
+    .summary-stat .metric-val {
+      font-size: 20px;
+    }
+
+    /* Compact adjustments for narrow / landscape phone viewports */
+    @media (max-width: 920px), (max-height: 460px) {
+      #ui-layer {
+        padding:
+          max(4px, env(safe-area-inset-top))
+          max(6px, env(safe-area-inset-right))
+          max(4px, env(safe-area-inset-bottom))
+          max(6px, env(safe-area-inset-left));
+      }
+      .top-bar {
+        padding: 3px 6px;
+        gap: 4px;
+      }
+      .metrics-strip {
+        gap: 5px;
+      }
+      .metric-box {
+        padding: 1px 5px 1px 3px;
+      }
+      .metric-label {
+        font-size: 9px;
+      }
+      .metric-val {
+        font-size: 11px;
+      }
+      .bar-track {
+        width: 44px;
+        height: 5px;
+      }
+      .clock-pill {
+        font-size: 10px;
+        padding: 3px 6px;
+      }
+      .icon-btn {
+        min-width: 30px;
+        height: 28px;
+        font-size: 11px;
+        padding: 0 6px;
+      }
+      .bulletin-wrap {
+        margin-top: 3px;
+      }
+      .bulletin {
+        font-size: 11px;
+        padding: 2px 8px;
+      }
+      .bottom-bar {
+        padding: 3px 6px;
+        gap: 4px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+      .console-group {
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      .tool-btn {
+        font-size: 11px;
+        padding: 3px 7px;
+        min-height: 30px;
+        gap: 4px;
+      }
+      .sluice-box {
+        padding: 0 5px;
+        gap: 3px;
+      }
+      .sluice-readout {
+        font-size: 10px;
+        min-width: 66px;
+      }
+      .goodwill-pill {
+        font-size: 10px;
+        padding: 2px 5px;
+      }
+      .group-caption {
+        display: none;
+      }
+      .dossier-card {
+        padding: 14px 18px;
+      }
+      .dossier-title {
+        font-size: 24px;
+      }
+      .dossier-subtitle {
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .briefing-list li {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <!-- Top Civic Resource Bar -->
+    <div>
+      <header id="top-bar" class="top-bar hud-hidden" aria-label="Civic Resource Meters">
+        <div class="metrics-strip">
+          <div class="metric-box" title="Available / Total Express Passenger Trains">
+            <div class="metric-stack">
+              <span class="metric-label">Trains</span>
+              <span id="hud-trains" class="metric-val">5/5</span>
+            </div>
+          </div>
+
+          <div class="metric-box" title="Potable Water Reserves (West Dominion &amp; East Republic Canals)">
+            <div class="metric-stack">
+              <span class="metric-label">Water W/E</span>
+              <div class="dual-water">
+                <div class="water-row">
+                  <span>W</span>
+                  <div class="bar-track"><div id="bar-water-w" class="bar-fill water" style="width:72%"></div></div>
+                  <span id="hud-water-w">72%</span>
+                </div>
+                <div class="water-row">
+                  <span>E</span>
+                  <div class="bar-track"><div id="bar-water-e" class="bar-fill water" style="width:72%"></div></div>
+                  <span id="hud-water-e">72%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="metric-box" title="Deployable Station Support Tents">
+            <div class="metric-stack">
+              <span class="metric-label">Tents</span>
+              <span id="hud-tents" class="metric-val">3/3</span>
+            </div>
+          </div>
+
+          <div class="metric-box" title="Deployable Inter-Regional Liaison Teams">
+            <div class="metric-stack">
+              <span class="metric-label">Liaisons</span>
+              <span id="hud-liaisons" class="metric-val">2/2</span>
+            </div>
+          </div>
+
+          <div class="metric-box" title="Regional Stability and Public Trust">
+            <div class="metric-stack">
+              <span class="metric-label">Stability</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <div class="bar-track"><div id="bar-stability" class="bar-fill stability" style="width:85%"></div></div>
+                <span id="hud-stability" class="metric-val">85%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="metric-box" title="Passengers Delivered Across Border">
+            <div class="metric-stack">
+              <span class="metric-label">Cleared</span>
+              <span id="hud-cleared" class="metric-val">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-controls">
+          <span id="hud-clock" class="clock-pill">DAY 1/5 · 08:00</span>
+          <button id="btn-speed" class="icon-btn" type="button" title="Toggle Simulation Speed">1x</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="Pause / Resume">II</button>
+          <button id="btn-help" class="icon-btn" type="button" title="Field Manual">?</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Mute / Unmute Audio">SFX</button>
+        </div>
+      </header>
+
+      <div id="bulletin-wrap" class="bulletin-wrap hud-hidden">
+        <div id="bulletin" class="bulletin info">
+          <span id="bulletin-tag" class="bulletin-tag">DISPATCH</span>
+          <span id="bulletin-text" class="bulletin-text">Select any station to dispatch an express train across the 1947 boundary.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Dispatch & Treaty Console -->
+    <footer id="bottom-bar" class="bottom-bar hud-hidden" aria-label="Dispatch Controls">
+      <div class="console-group">
+        <span class="group-caption">Assign</span>
+        <button id="tool-dispatch" class="tool-btn active" type="button">
+          Dispatch <span id="badge-trains" class="badge-num">5</span>
+        </button>
+        <button id="tool-tent" class="tool-btn" type="button">
+          Support Tent <span id="badge-tents" class="badge-num">3</span>
+        </button>
+        <button id="tool-liaison" class="tool-btn" type="button">
+          Liaison Team <span id="badge-liaisons" class="badge-num">2</span>
+        </button>
+      </div>
+
+      <div class="sluice-box">
+        <span class="group-caption">Sluice</span>
+        <button id="sluice-west" class="icon-btn" type="button" title="Shift water flow toward West Dominion">W+</button>
+        <span id="sluice-readout" class="sluice-readout">W50 / E50</span>
+        <button id="sluice-east" class="icon-btn" type="button" title="Shift water flow toward East Republic">E+</button>
+      </div>
+
+      <div class="console-group">
+        <span id="hud-goodwill" class="goodwill-pill" title="Diplomatic Goodwill for Bilateral Treaties">DIPLOMACY 60</span>
+        <button id="treaty-schedule" class="tool-btn treaty ready" type="button" title="Pre-clears all border customs for 20s (Cost: 45)">
+          Advance Schedule <span class="badge-num">45</span>
+        </button>
+        <button id="treaty-canal" class="tool-btn treaty ready" type="button" title="Releases emergency headworks water and ends Canal Disputes for 20s (Cost: 45)">
+          Joint Canal Treaty <span class="badge-num">45</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hover / Tap Tooltip -->
+  <div id="map-tooltip"></div>
+
+  <!-- Title / Start Overlay -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="dossier-card" role="dialog" aria-labelledby="title-heading">
+      <div class="dossier-kicker">Civil-Service Logistics Bureau · August 1947</div>
+      <h1 id="title-heading" class="dossier-title">1947 Corridor Dispatch</h1>
+      <p class="dossier-subtitle">
+        A newly drawn administrative boundary divides the <strong>West Dominion</strong> and <strong>East Republic</strong>.
+        Keep shared express railways and Verana River irrigation canals operating smoothly through a 5-day transition.
+      </p>
+      <ul class="briefing-list">
+        <li><strong>Express Railways:</strong> <span id="copy-dispatch">Click any station</span> to dispatch trains across the border. Click <strong>Junctions</strong> to divert traffic around customs delays.</li>
+        <li class="terra"><strong>Customs &amp; Relief:</strong> Assign <strong>Support Tents</strong> to crowded stations and <strong>Liaison Teams</strong> to delayed border crossings or the river headworks.</li>
+        <li class="sage"><strong>Shared Canals &amp; Treaties:</strong> Balance the <strong>Verana Headworks</strong> sluice gate between West and East canals, and enact bilateral treaties during droughts or surges.</li>
+      </ul>
+      <div class="cta-row">
+        <button id="btn-start" class="primary-cta" type="button">Begin Dispatch</button>
+        <span id="title-best" class="record-note">Best Score: 0 · Shifts Cleared: 0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Manual / Help Modal -->
+  <div id="help-modal" class="modal-backdrop hud-hidden">
+    <div class="dossier-card" role="dialog" aria-labelledby="help-heading">
+      <div class="dossier-kicker">Coordinator Field Manual</div>
+      <h2 id="help-heading" class="dossier-title" style="font-size:26px;">Corridor Operations</h2>
+      <ul class="briefing-list">
+        <li><strong>Stations (6):</strong> Passengers gather continuously. Select a station in <em>Dispatch</em> mode to send an Express Train, or place a <em>Support Tent</em> to expand comfort capacity.</li>
+        <li class="terra"><strong>Junctions &amp; Customs (2):</strong> Click <em>West</em> or <em>East Junction</em> to route trains via North or South Crossing. Deploy a <em>Liaison Team</em> to a delayed crossing to clear queues rapidly.</li>
+        <li class="sage"><strong>Verana Headworks:</strong> Use <em>W+ / E+</em> (or click the dam) to shift irrigation water between West Dominion and East Republic. Do not let either canal drop below 25%.</li>
+        <li><strong>Bilateral Treaties:</strong> Earn Diplomatic Goodwill from safe deliveries. Enact <em>Advance Schedule</em> to pre-clear customs or <em>Joint Canal Treaty</em> to restore river flow during droughts.</li>
+      </ul>
+      <div class="cta-row">
+        <button id="btn-help-close" class="primary-cta" type="button">Resume Dispatch</button>
+        <span class="record-note">Keys: 1/2/3 Tools · Q/E Sluice · A/S Treaties · Space Pause</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Shift Summary Modal -->
+  <div id="summary-modal" class="modal-backdrop hud-hidden">
+    <div class="dossier-card" role="dialog" aria-labelledby="summary-heading">
+      <div id="summary-kicker" class="dossier-kicker">Transition Complete</div>
+      <h2 id="summary-heading" class="dossier-title">Corridor Stabilized</h2>
+      <p id="summary-desc" class="dossier-subtitle"></p>
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <div class="metric-label">Passengers Cleared</div>
+          <div id="sum-passengers" class="metric-val">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="metric-label">Final Stability</div>
+          <div id="sum-stability" class="metric-val">0%</div>
+        </div>
+        <div class="summary-stat">
+          <div class="metric-label">Civic Score</div>
+          <div id="sum-score" class="metric-val">0</div>
+        </div>
+        <div class="summary-stat">
+          <div class="metric-label">Best Record</div>
+          <div id="sum-best" class="metric-val">0</div>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-restart" class="primary-cta" type="button">Play Again</button>
+        <span id="sum-days" class="record-note">Days Completed: 5 / 5</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
